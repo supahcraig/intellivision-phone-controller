@@ -123,6 +123,49 @@
         "top": "Bmb/Fr/Tgt",
         "bl": "Fly Faster",
         "br": "Fly Slower"
+      },
+      "grid": {
+        "cols": [
+          48,
+          120,
+          215,
+          291
+        ],
+        "rows": [
+          138,
+          216,
+          330,
+          414,
+          496
+        ]
+      }
+    },
+    {
+      "titles": [
+        "Advanced Dungeons & Dragons",
+        "AD&D Cloudy Mountain",
+        "Dungeons & Dragons"
+      ],
+      "url": "https://www.intvfunhouse.com/mattel/overlay/dndc-000.jpg",
+      "grid": {
+        "cols": [
+          44,
+          122,
+          218,
+          298
+        ],
+        "rows": [
+          140,
+          238,
+          325,
+          416,
+          494
+        ]
+      },
+      "side": {
+        "top": "Run",
+        "bl": "Run",
+        "br": "Run"
       }
     }
   ]

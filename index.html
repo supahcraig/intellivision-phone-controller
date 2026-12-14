@@ -124,8 +124,10 @@ for (const [k, label] of LAYOUT) { const b = document.createElement("button"); b
 // Overlays come from overlays.json: titles -> image, optional grid (image px), side labels, labelled blank keys.
 let DB = {default_grid: null, games: []}, overlayImg = null, current = null;
 const norm = t => (t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-const findGame = title => { const n = norm(title);
-  return DB.games.find(g => g.titles.some(t => { const m = norm(t); return m && (n.includes(m) || m.includes(n)); })); };
+const findGame = title => { const n = norm(title); let best = null, bestLen = 0;   // most specific match wins
+  for (const g of DB.games) for (const t of g.titles) { const m = norm(t);           // (AD&D vs AD&D: Treasure of Tarmin)
+    if (m && n && (n.includes(m) || m.includes(n)) && m.length > bestLen) { best = g; bestLen = m.length; } }
+  return best || undefined; };
 const SIDE_DEFAULT = {top: "Top", bl: "Lower L", br: "Lower R"};
 
 function applyOverlay(g) {
