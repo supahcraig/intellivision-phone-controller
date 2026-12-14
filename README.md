@@ -21,6 +21,10 @@ up the matching key in your OpenEmu bindings and sends its HID code to `vhid-bri
 a virtual keyboard. To OpenEmu, it's an ordinary keyboard. Meanwhile the server reads OpenEmu's window
 title to work out which game is running, and tells the phone which overlay card to show.
 
+## What sucks about it
+
+<!-- TODO -->
+
 ## Why a virtual keyboard?
 
 OpenEmu reads keyboards straight from the HID layer (`IOHIDManager`). Ordinary synthetic key events
@@ -146,7 +150,6 @@ It times each leg of a key press separately:
 | Server → HID layer | a listener on the Mac (`hid_latency.py`) watches keyboards through the same macOS API OpenEmu reads keys with, and timestamps when the test key arrives | 1.7 ms median (max 7) |
 | **Tap → OpenEmu's input** | sum of the medians | **~28 ms** |
 
-The test key is F20 (the server won't use it if F20 is in your OpenEmu bindings), so games ignore it.
 Results also go to the server's log.
 
 What it doesn't measure:
