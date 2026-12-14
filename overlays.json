@@ -79,13 +79,23 @@
       "titles": [
         "Astrosmash"
       ],
-      "url": "https://www.intvfunhouse.com/bsr/overlay/mash-910.jpg"
+      "url": "https://www.intvfunhouse.com/bsr/overlay/mash-910.jpg",
+      "side": {
+        "top": "Fire",
+        "bl": "Fire",
+        "br": "Fire"
+      }
     },
     {
       "titles": [
         "Utopia"
       ],
-      "url": "https://www.intvfunhouse.com/bsr/overlay/utop-910.jpg"
+      "url": "https://www.intvfunhouse.com/bsr/overlay/utop-910.jpg",
+      "side": {
+        "top": "Total",
+        "bl": "Census",
+        "br": "Round"
+      }
     },
     {
       "titles": [
@@ -108,7 +118,12 @@
         "B-17 Bomber",
         "B17 Bomber"
       ],
-      "url": "https://www.intvfunhouse.com/intellivisionproductions/overlay/b17b-900.jpg"
+      "url": "https://www.intvfunhouse.com/intellivisionproductions/overlay/b17b-900.jpg",
+      "side": {
+        "top": "Bmb/Fr/Tgt",
+        "bl": "Fly Faster",
+        "br": "Fly Slower"
+      }
     }
   ]
 }
