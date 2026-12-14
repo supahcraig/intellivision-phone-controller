@@ -9,12 +9,12 @@ the disc and the side buttons reach the game, and the right card shows up. But i
 way to play just yet.
 
 <p align="center">
-  <img src="docs/phone.png" width="300" alt="The controller page on an iPhone, showing the Bomb Squad overlay card as a touch keypad, a touch disc, and three side buttons labelled Circuit / Speed Up, Work Tool and Drop">
+  <img src="docs/phones.png" width="720" alt="The controller page on three iPhones, showing the overlay cards for Night Stalker, Advanced Dungeons &amp; Dragons and Astrosmash as touch keypads, each with a touch disc and three side buttons named for that game">
 </p>
 
 ## How it works
 
-![Architecture: the phone talks to server.py over a WebSocket; server.py sends key codes to vhid-bridge, which drives the Karabiner virtual HID keyboard that OpenEmu reads. server.py reads OpenEmu's window title to pick the overlay card, and downloads card images from intvfunhouse.com once.](docs/architecture.svg)
+![Architecture: two phones, players 1 and 2 in Utopia, talk to server.py over a WebSocket; server.py sends key codes to vhid-bridge, which drives the Karabiner virtual HID keyboard that OpenEmu reads. server.py reads OpenEmu's window title to pick the overlay card, and downloads card images from intvfunhouse.com once.](docs/architecture.svg)
 
 The phone page sends key presses and disc directions to `server.py` over a WebSocket. The server looks
 up the matching key in your OpenEmu bindings and sends its HID code to `vhid-bridge`, which presses it on
