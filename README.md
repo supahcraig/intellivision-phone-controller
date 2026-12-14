@@ -9,7 +9,7 @@ the disc and the side buttons reach the game, and the right card shows up. But i
 way to play just yet.
 
 <p align="center">
-  <img src="docs/phones.png" width="720" alt="The controller page on three iPhones, showing the overlay cards for Night Stalker, Advanced Dungeons &amp; Dragons and Astrosmash as touch keypads, each with a touch disc and three side buttons named for that game">
+  <img src="docs/phones.png" width="800" alt="The controller page on four iPhones, showing the overlay cards for Night Stalker, Advanced Dungeons &amp; Dragons, Astrosmash and Bomb Squad as touch keypads, each with a touch disc and three side buttons named for that game">
 </p>
 
 ## How it works
