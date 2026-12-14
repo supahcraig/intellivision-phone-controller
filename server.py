@@ -228,11 +228,72 @@ def sync_overlays():
             db.setdefault("games", []).append({"titles": [t], "image": f"overlays/{fn}"})
             added.append(t)
     if added:
-        tmp = OVERLAY_JSON + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(db, f, indent=2); f.write("\n")
-        os.replace(tmp, OVERLAY_JSON)
+        write_overlays(db)
     return added
+
+
+ADMIN_IPS = ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+MAX_SAVE = 1_000_000
+
+
+def validate_db(db):
+    """Problems with an overlays.json document, as readable messages (empty list = fine)."""
+    errs = []
+    if not isinstance(db, dict) or not isinstance(db.get("games"), list):
+        return ["top level must be an object with a games list"]
+    def ints(v, n): return isinstance(v, list) and len(v) == n and all(isinstance(x, (int, float)) for x in v) \
+        and all(a < b for a, b in zip(v, v[1:]))
+    dg = db.get("default_grid")
+    if dg is not None and not (isinstance(dg, dict) and ints(dg.get("cols"), 4) and ints(dg.get("rows"), 5)):
+        errs.append("default_grid needs 4 ascending cols and 5 ascending rows")
+    for i, g in enumerate(db["games"]):
+        name = f"game {i + 1}"
+        if not isinstance(g, dict): errs.append(f"{name}: must be an object"); continue
+        t = g.get("titles")
+        if not (isinstance(t, list) and t and all(isinstance(x, str) and x.strip() for x in t)):
+            errs.append(f"{name}: titles must be a list of names"); 
+        else:
+            name = t[0]
+        for k in ("url", "url_p2"):
+            if k in g and not (isinstance(g[k], str) and g[k].startswith(("https://", "http://"))):
+                errs.append(f"{name}: {k} must start with http:// or https://")
+        for k in ("image", "image_p2"):
+            if k in g and not (isinstance(g[k], str) and g[k].lower().endswith(TYPES_EXT)):
+                errs.append(f"{name}: {k} must be a .png/.jpg path")
+        if not (g.get("url") or g.get("image")):
+            errs.append(f"{name}: needs a card url or image")
+        if "grid" in g and not (isinstance(g["grid"], dict) and ints(g["grid"].get("cols"), 4) and ints(g["grid"].get("rows"), 5)):
+            errs.append(f"{name}: grid needs 4 ascending column edges and 5 ascending row edges")
+        if "side" in g and not (isinstance(g["side"], dict) and all(k in ("top", "bl", "br") and isinstance(v, str) for k, v in g["side"].items())):
+            errs.append(f"{name}: side must name top / bl / br")
+        if "labels" in g and not (isinstance(g["labels"], list) and all(isinstance(x, str) and x in KEYPAD for x in g["labels"])):
+            errs.append(f"{name}: labels must be keypad keys (1-9, 0, clear, enter)")
+    return errs
+
+
+def write_overlays(db):
+    tmp = OVERLAY_JSON + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(db, f, indent=2); f.write("\n")
+    os.replace(tmp, OVERLAY_JSON)
+
+
+def handle_save(client_ip, body):
+    """POST /admin/save: (status, reply). Only the Mac itself may save."""
+    if client_ip not in ADMIN_IPS:
+        return 403, {"errors": ["saving is only allowed from this Mac"]}
+    if len(body) > MAX_SAVE:
+        return 400, {"errors": ["too large"]}
+    try:
+        db = json.loads(body)
+    except ValueError as e:
+        return 400, {"errors": [f"not valid JSON: {e}"]}
+    errs = validate_db(db)
+    if errs:
+        return 400, {"errors": errs}
+    write_overlays(db)
+    log(f"ADMIN: saved overlays.json ({len(db['games'])} games)")
+    return 200, {"ok": True}
 
 
 def fetch_missing_images():
@@ -304,18 +365,34 @@ class Handler(BaseHTTPRequestHandler):
         base = os.path.basename(req)
         img = base.lower().endswith(TYPES_EXT) and base not in ("", ".", "..")
         name = ("index.html" if req == "/" else "overlays.json" if req == "/overlays.json"
+                else "admin.html" if req in ("/admin", "/admin/")
+                else "raw:overlays.json" if req == "/admin/overlays.json"
                 else base if img and req == "/" + base
                 else "overlays/" + base if img and req == "/overlays/" + base else None)
+        raw = name == "raw:overlays.json"
+        if raw: name = "overlays.json"
         path = os.path.join(HERE, name) if name else None
         if not path or not os.path.exists(path):
             self.send_error(404); return
-        body = (json.dumps(load_overlays()).encode() if name == "overlays.json"
+        body = (json.dumps(load_overlays()).encode() if name == "overlays.json" and not raw
                 else open(path, "rb").read())
         self.send_response(200)
         self.send_header("Content-Type", TYPES[os.path.splitext(name)[1].lower()])
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers(); self.wfile.write(body)
+
+    def do_POST(self):
+        if self.path.split("?")[0] != "/admin/save":
+            self.send_error(404); return
+        n = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(min(n, MAX_SAVE + 1))
+        status, reply = handle_save(self.client_address[0], body)
+        out = json.dumps(reply).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(out)))
+        self.end_headers(); self.wfile.write(out)
 
     def websocket(self):
         acc = base64.b64encode(hashlib.sha1((self.headers["Sec-WebSocket-Key"] +

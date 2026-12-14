@@ -101,7 +101,12 @@ app with no Safari bars. Tap the dot in the top-right corner for the event log, 
 
 ## Overlays
 
-`overlays.json` maps game titles to overlay card images:
+**The easy way:** open **http://localhost:8765/admin** in a browser on the Mac. Pick a game or add one,
+paste the card's URL, then drag the green grid lines onto the gaps between the printed keys (**Suggest grid**
+gives you a starting point to nudge). Fill in the side-button names and press **Save**. Phones pick the change
+up within a couple of seconds. Saving only works from the Mac itself, not from other devices on your Wi-Fi.
+
+Under the hood, `overlays.json` maps game titles to overlay card images:
 
 ```json
 {
@@ -177,6 +182,8 @@ network or the Mac. Wi-Fi is usually quick but has occasional spikes (one round 
 |---|---|
 | `server.py` | HTTP + WebSocket server, game-title watcher, overlays watcher/downloader |
 | `index.html` | the phone page |
+| `admin.html` | the setup page on the Mac (`/admin`): add games, drag the grid, save |
+| `tests/` | `python3 -I tests/test_admin.py` |
 | `keys_vhid.py` | input backend: virtual keyboard via the bridge, mapping from your OpenEmu bindings |
 | `keys.py` | synthetic-event backend (doesn't work with OpenEmu; kept for comparison/other emulators) |
 | `vhid-bridge/` | tiny C++ client for the Karabiner virtual keyboard |

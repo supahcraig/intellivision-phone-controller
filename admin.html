@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Overlay setup</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 14px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; background: #17181b; color: #e6e6e6;
+         display: grid; grid-template-columns: 220px 1fr; height: 100vh; }
+  aside { background: #202226; border-right: 1px solid #333; display: flex; flex-direction: column; }
+  aside h1 { font-size: 15px; margin: 14px 14px 8px; }
+  #games { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; }
+  #games li { padding: 8px 14px; cursor: pointer; border-left: 3px solid transparent; }
+  #games li:hover { background: #2a2d32; }
+  #games li.cur { background: #2d3440; border-left-color: #4a8cff; }
+  #games li small { color: #8a8f98; display: block; font-size: 11px; }
+  aside .btns { padding: 10px 14px; display: flex; gap: 6px; }
+  button { font: inherit; padding: 7px 12px; border-radius: 6px; border: 1px solid #444; background: #2c2f35; color: #eee; cursor: pointer; }
+  button:hover:not(:disabled) { background: #363a41; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: #2f6fe0; border-color: #2f6fe0; }
+  button.primary:hover:not(:disabled) { background: #3b7cf0; }
+  button.danger { color: #ff8f8f; }
+  main { overflow: auto; padding: 18px 22px; }
+  #empty { color: #8a8f98; margin-top: 40px; }
+  .row { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .card { position: relative; user-select: none; width: fit-content; }
+  .card img { display: block; height: min(72vh, 680px); width: auto; }
+  .card svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .edge { stroke: #23e07a; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .hit { stroke: transparent; stroke-width: 14; vector-effect: non-scaling-stroke; }
+  .hit.v { cursor: ew-resize; } .hit.h { cursor: ns-resize; }
+  .hit:hover + .edge, .edge.drag { stroke: #ffe14d; stroke-width: 3; }
+  .shade { fill: rgba(0,0,0,.55); pointer-events: none; }
+  .zone { fill: #23e07a; font-weight: 700; paint-order: stroke; stroke: #000; stroke-width: 2px;
+          dominant-baseline: hanging; pointer-events: none; }
+  .tools { display: flex; gap: 8px; align-items: center; margin: 10px 0; flex-wrap: wrap; }
+  .note { color: #8a8f98; font-size: 12px; }
+  .side { display: flex; flex-direction: column; gap: 6px; }
+  .side h3 { margin: 0 0 4px; font-size: 13px; color: #aab; font-weight: 600; }
+  #preview { background: #111; border-radius: 10px; }
+  form { display: grid; grid-template-columns: 120px minmax(260px, 520px); gap: 8px 12px; align-items: center; margin-top: 18px; }
+  form label { color: #aab; text-align: right; }
+  input, textarea { font: inherit; background: #101114; color: #eee; border: 1px solid #3a3d44; border-radius: 6px; padding: 6px 8px; }
+  textarea { resize: vertical; min-height: 44px; }
+  .trio { display: flex; gap: 6px; } .trio input { flex: 1; min-width: 0; }
+  #status { margin: 12px 0 0 132px; min-height: 20px; white-space: pre-wrap; }
+  #status.err { color: #ff8f8f; } #status.ok { color: #7be0a0; }
+  .seg button { border-radius: 0; } .seg button:first-child { border-radius: 6px 0 0 6px; } .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .seg button.on { background: #3a4a66; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Overlay setup</h1>
+  <ul id="games"></ul>
+  <div class="btns"><button id="add">+ Add game</button></div>
+</aside>
+<main>
+  <div id="empty">Pick a game on the left, or add one.</div>
+  <div id="editor" hidden>
+    <div class="row">
+      <div>
+        <div class="card" id="card"><img id="img" alt=""><svg id="svg"></svg></div>
+        <div class="tools">
+          <button id="suggest">Suggest grid</button>
+          <button id="reset">Use default grid</button>
+          <span class="seg" id="cardSel" hidden><button data-c="1" class="on">P1 card</button><button data-c="2">P2 card</button></span>
+          <span class="note" id="gridNote"></span>
+        </div>
+      </div>
+      <div class="side">
+        <h3>Phone shows</h3>
+        <canvas id="preview" width="260" height="360"></canvas>
+        <span class="note">Drag the green lines over the gaps between printed keys.<br>The outer lines are the crop.</span>
+      </div>
+    </div>
+    <form id="form" onsubmit="return false">
+      <label for="f-titles">Titles</label><textarea id="f-titles" rows="2" placeholder="one per line, as OpenEmu shows the game"></textarea>
+      <label for="f-url">Card URL</label><input id="f-url" placeholder="https://…/card.jpg">
+      <label for="f-url_p2">P2 card URL</label><input id="f-url_p2" placeholder="optional: a different card for player 2">
+      <label for="f-image">Local image</label><input id="f-image" placeholder="optional: overlays/my-scan.jpg">
+      <label>Side buttons</label><div class="trio"><input id="f-top" placeholder="Top"><input id="f-bl" placeholder="Lower left"><input id="f-br" placeholder="Lower right"></div>
+      <label for="f-labels">Text labels</label><input id="f-labels" placeholder="optional: keys with no artwork, e.g. clear, 0, enter">
+      <span></span><div style="display:flex; gap:8px"><button id="save" class="primary">Save</button><button id="remove" class="danger">Remove game</button></div>
+    </form>
+    <div id="status"></div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const KEYS = ["1","2","3","4","5","6","7","8","9","clear","0","enter"];
+const MIN_GAP = 4;
+let db = {games: []}, cur = -1, which = 1, local = false, dirty = false;
+let grid = null, gridIsDefault = false;          // working grid in image pixels
+
+// --- data ---
+function load() {
+  return fetch("/admin/overlays.json", {cache: "no-store"}).then(r => r.json()).then(d => { db = d; renderList(); });
+}
+const baseName = u => { try { return decodeURIComponent(new URL(u).pathname.split("/").pop()); } catch { return ""; } };
+function cardSources(g, p) {              // [cached/local path, remote url]
+  const url = p === 2 ? g.url_p2 : g.url, image = p === 2 ? g.image_p2 : g.image;
+  const loc = image || (url && baseName(url) ? "overlays/" + baseName(url) : "");
+  return [loc ? "/" + loc.replace(/^\//, "") : "", url || ""];
+}
+function setStatus(t, cls = "") { $("status").textContent = t; $("status").className = cls; }
+function markDirty() { dirty = true; $("save").textContent = "Save *"; }
+
+// --- list ---
+function renderList() {
+  const ul = $("games"); ul.innerHTML = "";
+  db.games.forEach((g, i) => {
+    const li = document.createElement("li"); li.className = i === cur ? "cur" : "";
+    li.innerHTML = "<span></span><small></small>";
+    li.firstChild.textContent = (g.titles && g.titles[0]) || "(untitled)";
+    li.lastChild.textContent = g.grid ? "measured grid" : "default grid";
+    li.onclick = () => select(i); ul.appendChild(li);
+  });
+}
+function select(i) {
+  if (dirty && i !== cur && !confirm("Discard unsaved changes?")) return;
+  if (dirty) { dirty = false; $("save").textContent = "Save"; return load().then(() => select(i)); }
+  cur = i; which = 1; renderList();
+  $("empty").hidden = cur >= 0; $("editor").hidden = cur < 0;
+  if (cur < 0) return;
+  fillForm(); loadCard(); setStatus("");
+}
+
+// --- form ---
+function fillForm() {
+  const g = db.games[cur];
+  $("f-titles").value = (g.titles || []).join("\n");
+  for (const k of ["url", "url_p2", "image"]) $("f-" + k).value = g[k] || "";
+  for (const k of ["top", "bl", "br"]) $("f-" + k).value = (g.side || {})[k] || "";
+  $("f-labels").value = (g.labels || []).join(", ");
+  $("cardSel").hidden = !(g.url_p2 || g.image_p2);
+  document.querySelectorAll("#cardSel button").forEach(b => b.classList.toggle("on", +b.dataset.c === which));
+}
+function readForm() {
+  const g = db.games[cur];
+  g.titles = $("f-titles").value.split("\n").map(s => s.trim()).filter(Boolean);
+  for (const k of ["url", "url_p2", "image"]) { const v = $("f-" + k).value.trim(); if (v) g[k] = v; else delete g[k]; }
+  const side = {}; for (const k of ["top", "bl", "br"]) { const v = $("f-" + k).value.trim(); if (v) side[k] = v; }
+  if (Object.keys(side).length) g.side = side; else delete g.side;
+  const labels = $("f-labels").value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  if (labels.length) g.labels = labels; else delete g.labels;
+  if (!gridIsDefault && grid) g.grid = {cols: [...grid.cols], rows: [...grid.rows]};
+}
+document.querySelectorAll("#form input, #form textarea").forEach(el => el.addEventListener("input", () => {
+  markDirty(); readForm(); renderList();
+  if (el.id === "f-url" || el.id === "f-url_p2" || el.id === "f-image") { $("cardSel").hidden = !(db.games[cur].url_p2 || db.games[cur].image_p2); loadCard(); }
+}));
+document.querySelectorAll("#cardSel button").forEach(b => b.onclick = () => { which = +b.dataset.c; fillForm(); loadCard(); });
+
+// --- card + grid ---
+const img = $("img"), svg = $("svg");
+function loadCard() {
+  const [loc, url] = cardSources(db.games[cur], which);
+  img.onload = () => { initGrid(); draw(); };
+  img.onerror = () => {
+    if (local && url) { local = false; img.src = url; }          // not cached yet: show it from the web
+    else { svg.innerHTML = ""; $("gridNote").textContent = "No card image yet: add a card URL or local image."; preview(); }
+  };
+  local = !!loc; img.src = loc || url;
+  if (!loc && !url) img.onerror();
+}
+function defaultGrid() {
+  const d = db.default_grid || {cols: [0.11, 0.37, 0.62, 0.89], rows: [0.26, 0.44, 0.63, 0.80, 0.92]};
+  return {cols: d.cols.map(f => Math.round(f * img.naturalWidth)), rows: d.rows.map(f => Math.round(f * img.naturalHeight))};
+}
+function initGrid() {
+  const g = db.games[cur];
+  gridIsDefault = !g.grid; grid = g.grid ? {cols: [...g.grid.cols], rows: [...g.grid.rows]} : defaultGrid();
+  $("suggest").disabled = !local;
+  $("suggest").title = local ? "" : "Save first: the server downloads the card, then Suggest can read it";
+}
+function draw() {
+  const W = img.naturalWidth, H = img.naturalHeight, c = grid.cols, r = grid.rows;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("preserveAspectRatio", "none");
+  let s = `<path class="shade" fill-rule="evenodd" d="M0 0H${W}V${H}H0Z M${c[0]} ${r[0]}H${c[3]}V${r[4]}H${c[0]}Z"/>`;
+  const fs = Math.max(8, Math.round((c[3] - c[0]) / 24));
+  KEYS.forEach((k, i) => { const x = c[i % 3] + 3, y = r[Math.floor(i / 3)] + 3;
+    s += `<text class="zone" x="${x}" y="${y}" font-size="${fs}">${k}</text>`; });
+  c.forEach((x, i) => s += `<line class="hit v" data-a="cols" data-i="${i}" x1="${x}" x2="${x}" y1="0" y2="${H}"/><line class="edge" x1="${x}" x2="${x}" y1="0" y2="${H}"/>`);
+  r.forEach((y, i) => s += `<line class="hit h" data-a="rows" data-i="${i}" y1="${y}" y2="${y}" x1="0" x2="${W}"/><line class="edge" y1="${y}" y2="${y}" x1="0" x2="${W}"/>`);
+  svg.innerHTML = s;
+  $("gridNote").textContent = (gridIsDefault ? "default grid (saved only if you change it)" : "grid") +
+    ` · cols ${c.join(" / ")} · rows ${r.join(" / ")}` + (local ? "" : " · card not cached yet");
+  preview();
+}
+let drag = null;
+svg.addEventListener("pointerdown", e => {
+  const t = e.target; if (!t.classList.contains("hit")) return;
+  e.preventDefault(); svg.setPointerCapture(e.pointerId); drag = {a: t.dataset.a, i: +t.dataset.i};
+});
+svg.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  const arr = grid[drag.a], max = drag.a === "cols" ? img.naturalWidth : img.naturalHeight, i = drag.i;
+  const lo = i > 0 ? arr[i - 1] + MIN_GAP : 0, hi = i < arr.length - 1 ? arr[i + 1] - MIN_GAP : max;
+  const v = Math.round(Math.min(hi, Math.max(lo, drag.a === "cols" ? pt.x : pt.y)));
+  if (v === arr[i]) return;
+  arr[i] = v; gridIsDefault = false; readForm(); markDirty(); renderList(); draw();
+  svg.querySelectorAll(".edge")[drag.a === "cols" ? i : 4 + i].classList.add("drag");
+});
+const endDrag = () => { if (drag) { drag = null; draw(); } };
+svg.addEventListener("pointerup", endDrag); svg.addEventListener("pointercancel", endDrag);
+$("reset").onclick = () => { grid = defaultGrid(); gridIsDefault = true; delete db.games[cur].grid; markDirty(); renderList(); draw(); };
+
+// --- preview: the crop the phone shows ---
+function preview() {
+  const cv = $("preview"), ctx = cv.getContext("2d"); ctx.clearRect(0, 0, cv.width, cv.height);
+  if (!grid || !img.naturalWidth) return;
+  const c = grid.cols, r = grid.rows, sw = c[3] - c[0], sh = r[4] - r[0];
+  const k = Math.min(cv.width / sw, cv.height / sh), dw = sw * k, dh = sh * k, ox = (cv.width - dw) / 2, oy = (cv.height - dh) / 2;
+  ctx.drawImage(img, c[0], r[0], sw, sh, ox, oy, dw, dh);
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1; ctx.beginPath();
+  for (const x of c.slice(1, 3)) { const X = ox + (x - c[0]) * k; ctx.moveTo(X, oy); ctx.lineTo(X, oy + dh); }
+  for (const y of r.slice(1, 4)) { const Y = oy + (y - r[0]) * k; ctx.moveTo(ox, Y); ctx.lineTo(ox + dw, Y); }
+  ctx.stroke();
+}
+
+// --- suggest: find the gaps between printed keys (ink profiles), starting from the default grid ---
+function suggest() {
+  const W = img.naturalWidth, H = img.naturalHeight, cv = document.createElement("canvas");
+  cv.width = W; cv.height = H; const ctx = cv.getContext("2d"); ctx.drawImage(img, 0, 0);
+  const px = ctx.getImageData(0, 0, W, H).data, d = defaultGrid();
+  const [x0, x1, y0, y1] = [d.cols[0], d.cols[3], d.rows[0], d.rows[4]];
+  const counts = new Map();                               // background = most common colour in the keypad area
+  for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) {
+    const i = (y * W + x) * 4, q = (px[i] >> 4) << 8 | (px[i + 1] >> 4) << 4 | (px[i + 2] >> 4);
+    counts.set(q, (counts.get(q) || 0) + 1); }
+  const bq = [...counts].sort((a, b) => b[1] - a[1])[0][0];
+  const bg = [((bq >> 8) & 15) * 16 + 8, ((bq >> 4) & 15) * 16 + 8, (bq & 15) * 16 + 8];
+  const ink = (x, y) => { const i = (y * W + x) * 4; return Math.abs(px[i] - bg[0]) + Math.abs(px[i + 1] - bg[1]) + Math.abs(px[i + 2] - bg[2]) > 120; };
+  const colP = new Array(W).fill(0), rowP = new Array(H).fill(0);
+  for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) if (ink(x, y)) colP[x]++;
+  for (let x = x0; x < x1; x++) for (let y = 0; y < H; y++) if (ink(x, y)) rowP[y]++;
+  const smooth = p => p.map((_, i) => (p[i - 1] || 0) + p[i] + (p[i + 1] || 0));
+  const fit = (prof, edges, dim) => {                     // threshold from the keypad area only (scan borders are dark)
+    const p = smooth(prof), w = Math.round(0.12 * dim), thr = 0.1 * Math.max(...p.slice(edges[0], edges[edges.length - 1]));
+    const last = edges.length - 1;
+    return edges.map((e, k) => {
+      const gaps = [];                                    // low-ink runs at least 3 px wide near this edge
+      for (let s = Math.max(1, e - w); s <= Math.min(dim - 2, e + w); s++) {
+        if (p[s] > thr) continue;
+        let t = s; while (t + 1 < dim - 1 && p[t + 1] <= thr) t++;
+        if (t - s >= 2) gaps.push(Math.round((s + t) / 2));
+        s = t;
+      }
+      if (!gaps.length) return e;                         // art with no gap here (one big picture): keep the default
+      if (k === 0) { const c = gaps.filter(g => g <= e + w / 2); if (c.length) return Math.max(...c); }     // outer edges:
+      if (k === last) { const c = gaps.filter(g => g >= e - w / 2); if (c.length) return Math.min(...c); }  // the gap nearest the keys
+      return gaps.reduce((a, g) => Math.abs(g - e) < Math.abs(a - e) ? g : a);
+    });
+  };
+  const ok = a => a.every((v, i) => i === 0 || v - a[i - 1] >= MIN_GAP);
+  const cols = fit(colP, d.cols, W), rows = fit(rowP, d.rows, H);
+  grid = {cols: ok(cols) ? cols : d.cols, rows: ok(rows) ? rows : d.rows};
+  gridIsDefault = false; readForm(); markDirty(); renderList(); draw();
+  setStatus("Suggested a grid from the card's printed keys. Nudge any line that's off, then Save.");
+}
+$("suggest").onclick = () => { try { suggest(); } catch (e) { setStatus("Suggest failed: " + e.message, "err"); } };
+
+// --- add / remove / save ---
+$("add").onclick = () => {
+  if (dirty && !confirm("Discard unsaved changes?")) return;
+  const go = () => { db.games.push({titles: ["New game"]}); dirty = false; select(db.games.length - 1); markDirty(); $("f-titles").select(); };
+  if (dirty) { dirty = false; load().then(go); } else go();
+};
+$("remove").onclick = () => {
+  const g = db.games[cur]; if (!confirm(`Remove "${(g.titles || [])[0] || "this game"}"? (Saved when you press Save.)`)) return;
+  db.games.splice(cur, 1); cur = -1; markDirty(); renderList(); $("editor").hidden = true; $("empty").hidden = false;
+  setStatus("Removed. Press Save to keep that.");
+  $("empty").innerHTML = 'Removed. <button id="save2" class="primary">Save</button>'; $("save2").onclick = save;
+};
+async function save() {
+  if (cur >= 0) readForm();
+  const r = await fetch("/admin/save", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(db)});
+  const out = await r.json().catch(() => ({errors: ["unexpected reply " + r.status]}));
+  if (!r.ok) return setStatus((out.errors || []).join("\n"), "err");
+  dirty = false; $("save").textContent = "Save"; $("empty").textContent = "Pick a game on the left, or add one.";
+  setStatus("Saved. Phones update in a couple of seconds.", "ok");
+  if (cur >= 0 && !local) waitForCard(10);
+}
+$("save").onclick = save;
+function waitForCard(n) {                 // the server downloads a new card after the save; switch to the cached copy
+  const [loc] = cardSources(db.games[cur], which); if (!loc || n <= 0) return;
+  fetch(loc, {cache: "no-store"}).then(r => r.ok ? loadCard() : setTimeout(() => waitForCard(n - 1), 2000));
+}
+window.addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
+load();
+</script>
+</body>
+</html>
