@@ -23,7 +23,13 @@ title to work out which game is running, and tells the phone which overlay card 
 
 ## What sucks about it
 
-<!-- TODO -->
+* The controller disc is small, and it's easy to have your finger slide off the region while you're not lookking.
+* the action button layout is not very good, intuitive, or ergonomic
+* the fact that it runs as a web page means the browser is eating valuable real estate
+* adding overlays means editing json by hand (or relying on Claude)
+* probably a thousand things I haven't even considered yet
+
+---
 
 ## Why a virtual keyboard?
 
@@ -185,7 +191,7 @@ bash '/Library/Application Support/org.pqrs/Karabiner-DriverKit-VirtualHIDDevice
 sudo bash '/Library/Application Support/org.pqrs/Karabiner-DriverKit-VirtualHIDDevice/scripts/uninstall/remove_files.sh'
 ```
 
-## What's next
+## Other ideas that may or may not have merit
 
 - **Tilt to steer.** Use the phone's gyroscope as the disc: tilt to move, with the keypad and side buttons
   still on screen. The server already accepts tilt messages; the page needs the motion code back. iOS
@@ -193,4 +199,5 @@ sudo bash '/Library/Application Support/org.pqrs/Karabiner-DriverKit-VirtualHIDD
   (the server serves HTTPS on port 8766 once `cert.pem` and `key.pem` are in this folder).
 - **A dedicated controller.** An ESP32-S3 (or RP2040) that shows up as a real USB keyboard would remove the
   driver, the daemon and the root bridge entirely, and is the first step toward a dedicated touchscreen
-  controller.
+  controller.  A proper d-bad and buttons could make this much more usable.
+- **Proper mobilie app** this would make it not run in a browser, and could give access to haptics and/or Kishi-style controllers.
