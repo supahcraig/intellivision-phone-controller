@@ -80,6 +80,7 @@ The server prints the URL to open on the phone, e.g. `http://192.168.x.x:8765/`.
 |---|---|
 | Driver extension approval | the virtual keyboard |
 | Accessibility for your terminal app | reading OpenEmu's window title to pick the overlay |
+| Input Monitoring for your terminal app | optional: only for the latency test, to see keys arrive at the HID layer |
 | Allow incoming connections (firewall) for Python | so the phone can reach the server |
 
 ### 5. On the phone
@@ -130,6 +131,37 @@ ready-made set (top-row digits, `[` `]`, I J K L, Z A S). Quit OpenEmu first; it
 Careful: assigning one of player 1's keys to player 2 in OpenEmu's Preferences silently removes it from
 player 1.
 
+## Latency
+
+<img src="docs/latency.png" width="300" align="right" alt="The phone page's panel showing latency test results: Wi-Fi about 3.5 ms each way, server to HID layer median 1.7 ms, touch to page handler median 23 ms, estimated tap to OpenEmu input about 28 ms">
+
+The page has a built-in latency test: tap the status dot in the top-right corner, then **Latency test**.
+It times each leg of a key press separately:
+
+| Leg | How it's measured | My run |
+|---|---|---|
+| Touch → page handler | gap between the touch event's timestamp and the page's code running, from your real taps | 23 ms median (max 25) |
+| Phone → Mac over Wi-Fi | 40 WebSocket round trips, halved | ~3.5 ms (round trip median 7, p90 11, max 117) |
+| Server → bridge | time for the bridge to accept a key | 0.3 ms median |
+| Server → HID layer | a listener on the Mac (`hid_latency.py`) watches keyboards through the same macOS API OpenEmu reads keys with, and timestamps when the test key arrives | 1.7 ms median (max 7) |
+| **Tap → OpenEmu's input** | sum of the medians | **~28 ms** |
+
+The test key is F20 (the server won't use it if F20 is in your OpenEmu bindings), so games ignore it.
+Results also go to the server's log.
+
+What it doesn't measure:
+
+- **The touchscreen itself.** A web page only learns about a touch once iOS delivers it, so the time from
+  finger to touch event isn't visible from a web page.
+- **The emulator and the display.** The game sees the key on its next frame (up to ~17 ms at 60 fps),
+  and the display adds its own delay. A slow-motion video of the phone and the screen is the way to
+  measure finger-to-picture.
+
+My run was one test on home Wi-Fi with an iPhone and Safari. Most of the delay is the phone, not the
+network or the Mac. Wi-Fi is usually quick but has occasional spikes (one round trip took 117 ms).
+
+<br clear="right">
+
 ## Files
 
 | | |
@@ -140,6 +172,7 @@ player 1.
 | `keys.py` | synthetic-event backend (doesn't work with OpenEmu; kept for comparison/other emulators) |
 | `vhid-bridge/` | tiny C++ client for the Karabiner virtual keyboard |
 | `probe.py` | hands-off test: holds Right, taps keypad 1 once OpenEmu is frontmost |
+| `hid_latency.py` | HID-layer key listener for the latency test (`python3 -I hid_latency.py` checks Input Monitoring and prints keys as they arrive) |
 | `add_p2_bindings.py` | writes player-2 keyboard bindings into OpenEmu's bindings file |
 
 ## Uninstall the driver

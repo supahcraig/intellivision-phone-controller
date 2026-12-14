@@ -50,5 +50,14 @@ def key(name, down, player=1):
         except OSError:
             _sock = None; raise
 
+def raw(usage, down):
+    """Press/release a HID usage directly (latency test key), on the same bridge connection."""
+    global _sock
+    with _lock:
+        try:
+            s = _conn(); s.sendall(f"{'down' if down else 'up'} {int(usage)}\n".encode()); s.recv(16)
+        except OSError:
+            _sock = None; raise
+
 if __name__ == "__main__":
     print(PLAYERS)

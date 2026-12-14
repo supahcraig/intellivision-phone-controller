@@ -15,6 +15,13 @@ try:
 except ImportError:
     _vhid = None
 keys = _vhid if "--vhid" in sys.argv else _cg  # replaceable input backend
+try:
+    import hid_latency
+except (ImportError, OSError):
+    hid_latency = None
+LAT_KEY = 111   # HID usage F20: the latency test presses it; nothing should react to it
+LAT = {"ok": False, "why": "not started"}
+lat_lock = threading.Lock()
 
 DRY = "--dry-run" in sys.argv
 KEYPAD = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "clear", "enter", "top", "bl", "br"}
@@ -24,6 +31,23 @@ TYPES = {".html": "text/html", ".json": "application/json", ".png": "image/png",
 TYPES_EXT = (".png", ".jpg", ".jpeg")
 MIN_HOLD_S = 0.15  # the 150ms probe tap worked in-game; phone taps were 2-60ms
 lock = threading.Lock()
+
+
+def latency_probe():
+    """One test press: time the bridge's reply and when the key shows up at the HID layer (where OpenEmu reads it)."""
+    if not LAT["ok"]:
+        return {"error": LAT["why"]}
+    with lat_lock:
+        t0 = hid_latency.now_ns()
+        keys.raw(LAT_KEY, True)
+        t1 = hid_latency.now_ns()
+        seen = hid_latency.wait_for(LAT_KEY, 1, t0, timeout=0.5)
+        keys.raw(LAT_KEY, False)
+        hid_latency.wait_for(LAT_KEY, 0, t1, timeout=0.5)
+    r = {"bridge": (t1 - t0) / 1e6}
+    if seen: r["hid"] = (seen[0] - t0) / 1e6
+    else: r["error"] = "test key never reached the HID layer"
+    return r
 
 
 def log(msg):
@@ -321,6 +345,15 @@ class Handler(BaseHTTPRequestHandler):
                 if op != 1: continue
                 m = json.loads(data)
                 t = m.get("t")
+                if t == "ping":                     # latency test: Wi-Fi round trip, measured on the phone
+                    push(sock, {"pong": m.get("id"), "c": m.get("c")}); continue
+                if t == "lat":                      # latency test: one test key through bridge + HID layer
+                    try: r = latency_probe()
+                    except OSError as e: r = {"error": f"bridge: {e}"}
+                    push(sock, {"lat": m.get("id"), "c": m.get("c"), **r}); continue
+                if t == "latlog":                   # the phone's summary, so it lands in this log too
+                    for line in str(m.get("text", ""))[:2000].splitlines(): log(f"{c.peer} LATENCY {line}")
+                    continue
                 p = m.get("p") if m.get("p") in (1, 2) else c.player   # optional per-message controller
                 if t == "down" and m.get("k") in KEYPAD: c.press(m["k"], p)
                 elif t == "up" and m.get("k") in KEYPAD: c.release(m["k"], p)
@@ -356,6 +389,15 @@ def lan_ip():
 if __name__ == "__main__":
     if not DRY and not keys.can_post():
         sys.exit("No permission to post key events; run with --dry-run or grant Accessibility.")
+    if keys is _vhid and not DRY and hid_latency:
+        if LAT_KEY in {u for p in keys.PLAYERS.values() for u in p.values()}:
+            LAT["why"] = "F20 is bound in OpenEmu; latency test disabled"
+        else:
+            ok, why = hid_latency.start()
+            LAT.update(ok=ok, why=why or "")
+    else:
+        LAT["why"] = "latency test needs --vhid (and not --dry-run)"
+    log("Latency test: ready" if LAT["ok"] else f"Latency test: off ({LAT['why']})")
     ip = lan_ip()
     http = ThreadingHTTPServer(("0.0.0.0", 8765), Handler)
     threading.Thread(target=http.serve_forever, daemon=True).start()
