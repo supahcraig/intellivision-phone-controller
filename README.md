@@ -4,20 +4,20 @@ Use your iPhone as an Intellivision controller for [OpenEmu](https://openemu.org
 showing the game's own overlay card, a touch disc, the three side buttons, and the overlay switches
 automatically to match the game you're playing. Two phones give you player 1 and player 2.
 
-This is a proof of concept. It works, it's a bit fiddly to set up, and it's a stepping stone toward a
-dedicated ESP32 touchscreen controller.
+This is a proof of concept. It works, and it's a bit fiddly to set up.
 
-```
-iPhone (Safari / Home Screen app)
-   │  WebSocket over local Wi-Fi
-   ▼
-server.py  ── serves the page + overlays, watches OpenEmu's game window title
-   │  "down 95" / "up 95" (HID usage codes) on 127.0.0.1:8767
-   ▼
-vhid-bridge (root) ── Karabiner DriverKit virtual HID keyboard
-   ▼
-OpenEmu  ── sees a real keyboard, uses your Intellivision keyboard bindings
-```
+<p align="center">
+  <img src="docs/phone.png" width="300" alt="The controller page on an iPhone, showing the Utopia overlay card as a touch keypad, a touch disc, and three side buttons labelled Total, Census and Round">
+</p>
+
+## How it works
+
+![Architecture: the phone talks to server.py over a WebSocket; server.py sends key codes to vhid-bridge, which drives the Karabiner virtual HID keyboard that OpenEmu reads. server.py reads OpenEmu's window title to pick the overlay card, and downloads card images from intvfunhouse.com once.](docs/architecture.svg)
+
+The phone page sends key presses and disc directions to `server.py` over a WebSocket. The server looks
+up the matching key in your OpenEmu bindings and sends its HID code to `vhid-bridge`, which presses it on
+a virtual keyboard. To OpenEmu, it's an ordinary keyboard. Meanwhile the server reads OpenEmu's window
+title to work out which game is running, and tells the phone which overlay card to show.
 
 ## Why a virtual keyboard?
 
@@ -149,5 +149,10 @@ sudo bash '/Library/Application Support/org.pqrs/Karabiner-DriverKit-VirtualHIDD
 
 ## What's next
 
-An ESP32-S3 (or RP2040) that shows up as a real USB keyboard would remove the driver, the daemon and the
-root bridge entirely, and is the first step toward a dedicated touchscreen controller.
+- **Tilt to steer.** Use the phone's gyroscope as the disc: tilt to move, with the keypad and side buttons
+  still on screen. The server already accepts tilt messages; the page needs the motion code back. iOS
+  only gives motion data to pages served over HTTPS, so this needs a local certificate the phone trusts
+  (the server serves HTTPS on port 8766 once `cert.pem` and `key.pem` are in this folder).
+- **A dedicated controller.** An ESP32-S3 (or RP2040) that shows up as a real USB keyboard would remove the
+  driver, the daemon and the root bridge entirely, and is the first step toward a dedicated touchscreen
+  controller.
