@@ -106,6 +106,10 @@ paste the card's URL, then drag the green grid lines onto the gaps between the p
 gives you a starting point to nudge). Fill in the side-button names and press **Save**. Phones pick the change
 up within a couple of seconds. Saving only works from the Mac itself, not from other devices on your Wi-Fi.
 
+<p align="center">
+  <img src="docs/admin-grid.gif" width="760" alt="The setup page with the Utopia card: green grid lines are dragged one at a time from the default positions onto the gaps between the printed keys, and the phone preview beside it updates until the printed side text is gone and the whole 0 key shows">
+</p>
+
 Under the hood, `overlays.json` maps game titles to overlay card images:
 
 ```json

@@ -197,6 +197,32 @@
         "bl": "Run",
         "br": "Run"
       }
+    },
+    {
+      "titles": [
+        "Sub Hunt"
+      ],
+      "grid": {
+        "cols": [
+          37,
+          119,
+          204,
+          284
+        ],
+        "rows": [
+          110,
+          215,
+          311,
+          395,
+          483
+        ]
+      },
+      "url": "https://www.intvfunhouse.com/intellivisionproductions/overlay/hunt-900.jpg",
+      "side": {
+        "top": "Fire",
+        "bl": "Reverse",
+        "br": "Reverse"
+      }
     }
   ]
 }
