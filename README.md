@@ -4,10 +4,12 @@ Use your iPhone as an Intellivision controller for [OpenEmu](https://openemu.org
 showing the game's own overlay card, a touch disc, the three side buttons, and the overlay switches
 automatically to match the game you're playing. Two phones give you player 1 and player 2.
 
-This is a proof of concept. It works, and it's a bit fiddly to set up.
+This is a proof of concept, and it's a bit fiddly to set up. The interface as a whole works: every key,
+the disc and the side buttons reach the game, and the right card shows up. But it isn't a fantastic
+way to play just yet.
 
 <p align="center">
-  <img src="docs/phone.png" width="300" alt="The controller page on an iPhone, showing the Utopia overlay card as a touch keypad, a touch disc, and three side buttons labelled Total, Census and Round">
+  <img src="docs/phone.png" width="300" alt="The controller page on an iPhone, showing the Bomb Squad overlay card as a touch keypad, a touch disc, and three side buttons labelled Circuit / Speed Up, Work Tool and Drop">
 </p>
 
 ## How it works
