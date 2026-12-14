@@ -1,5 +1,5 @@
 {
-  "_comment": "grid edges are image pixels (cols: 4 x-edges, rows: 5 y-edges); the view is cropped to the outer edges. default_grid is fractions of the card, used when a game has no grid.",
+  "_comment": "grid edges are image pixels (cols: 4 x-edges, rows: 5 y-edges); the view is cropped to the outer edges. default_grid is fractions of the card, used when a game has no grid. Give url (and url_p2 for a player-2 card) and the server downloads the image into overlays/ on first run; image is then optional.",
   "default_grid": {
     "cols": [
       0.11,
@@ -20,7 +20,7 @@
       "titles": [
         "Bomb Squad"
       ],
-      "image": "overlays/bomb-squad-overlay.jpg",
+      "url": "https://www.intvfunhouse.com/intellivisionproductions/overlay/bomb-900.jpg",
       "grid": {
         "cols": [
           44,
@@ -47,7 +47,7 @@
         "TRON - Deadly Discs",
         "Tron Deadly Discs"
       ],
-      "image": "overlays/tron-deadly-discs-overlay.jpg",
+      "url": "https://www.intvfunhouse.com/mattel/overlay/disc-000.jpg",
       "grid": {
         "cols": [
           30,
@@ -73,26 +73,26 @@
       "titles": [
         "Night Stalker"
       ],
-      "image": "overlays/night-stalker-overlay.jpg"
+      "url": "https://www.intvfunhouse.com/intellivisionproductions/overlay/ntsk-900.jpg"
     },
     {
       "titles": [
         "Astrosmash"
       ],
-      "image": "overlays/astrosmash.jpg"
+      "url": "https://www.intvfunhouse.com/bsr/overlay/mash-910.jpg"
     },
     {
       "titles": [
         "Utopia"
       ],
-      "image": "overlays/utopia.jpg"
+      "url": "https://www.intvfunhouse.com/bsr/overlay/utop-910.jpg"
     },
     {
       "titles": [
         "Microsurgeon"
       ],
-      "image": "overlays/microsurgeon-left.jpg",
-      "image_p2": "overlays/microsurgeon-right.jpg",
+      "url": "https://www.intvfunhouse.com/imagic/overlay/surg-002.jpg",
+      "url_p2": "https://www.intvfunhouse.com/imagic/overlay/surg-003.jpg",
       "side": {
         "top": "Prepare to Shoot",
         "bl": "Prepare to Shoot",
@@ -102,6 +102,13 @@
         "clear",
         "enter"
       ]
+    },
+    {
+      "titles": [
+        "B-17 Bomber",
+        "B17 Bomber"
+      ],
+      "url": "https://www.intvfunhouse.com/intellivisionproductions/overlay/b17b-900.jpg"
     }
   ]
 }

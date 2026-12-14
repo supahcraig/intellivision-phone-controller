@@ -93,8 +93,7 @@ app with no Safari bars. Tap the dot in the top-right corner for the event log, 
 ```json
 {
   "titles": ["TRON - Deadly Discs", "Tron Deadly Discs"],
-  "image": "overlays/tron-deadly-discs-overlay.jpg",
-  "url": "https://…/tron.jpg",
+  "url": "https://www.intvfunhouse.com/mattel/overlay/disc-000.jpg",
   "grid": { "cols": [30, 122, 213, 308], "rows": [147, 243, 340, 432, 498] },
   "labels": ["clear", "0", "enter"],
   "side": { "top": "Top", "bl": "Lower L", "br": "Lower R" }
@@ -104,8 +103,8 @@ app with no Safari bars. Tap the dot in the top-right corner for the event log, 
 | Field | |
 |---|---|
 | `titles` | names to match against OpenEmu's window title (case/punctuation-insensitive, partial match) |
-| `image` | local path of the card image |
-| `url` | optional: downloaded into `overlays/` on first run if the image is missing |
+| `url` | where the card image lives. The server downloads it into `overlays/` (named after the URL's file name) the first time, and uses that cached copy from then on. A failed download is retried every minute |
+| `image` | optional: a local path instead of, or as well as, a url (e.g. a card you scanned yourself) |
 | `image_p2`, `url_p2` | optional: a different card for player 2 (e.g. Microsurgeon left/right) |
 | `grid` | optional: zone edges in image pixels, 4 column edges and 5 row edges, measured at the gaps between printed keys. The card is cropped to the outer edges. Without it, `default_grid` (fractions of the card) is used |
 | `labels` | optional: keys with no artwork that should show faint text labels |
@@ -113,7 +112,11 @@ app with no Safari bars. Tap the dot in the top-right corner for the event log, 
 
 Drop a new image into `overlays/` and the server adds an entry for it within a couple of seconds, using
 the filename as the title (`burger-time-overlay.png` → "Burger Time") and the default grid. Phones pick
-up changes to `overlays.json` without a reload. Overlay images aren't included in this repo.
+up changes to `overlays.json` without a reload.
+
+Overlay images aren't included in this repo. The cards in `overlays.json` link to the scans on
+[Intellivision Funhouse](https://www.intvfunhouse.com/) and are downloaded on first run. To refresh one,
+delete its file from `overlays/`.
 
 ## Two players
 

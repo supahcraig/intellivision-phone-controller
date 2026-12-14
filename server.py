@@ -167,11 +167,33 @@ def title_from_filename(fn):
     return " ".join(w.capitalize() for w in re.split(r"[-_ ]+", stem) if w)
 
 
+IMG_PAIRS = (("image", "url"), ("image_p2", "url_p2"))
+
+
+def resolve_images(db):
+    """An entry may give just a url: its image is then overlays/<file name from the url>, cached there."""
+    from urllib.parse import urlparse
+    for g in db.get("games", []):
+        for img_key, url_key in IMG_PAIRS:
+            url = g.get(url_key)
+            if url and not g.get(img_key):
+                name = os.path.basename(urlparse(url).path)
+                if name.lower().endswith(TYPES_EXT):
+                    g[img_key] = f"overlays/{name}"
+    return db
+
+
+def load_overlays():
+    with open(OVERLAY_JSON) as f:
+        return resolve_images(json.load(f))
+
+
 def sync_overlays():
     """Add a JSON entry for each image in overlays/ that no entry references. Returns the new titles."""
     with open(OVERLAY_JSON) as f:
-        db = json.load(f)
-    used = {os.path.basename(v) for g in db.get("games", []) for k, v in g.items() if k.startswith("image") and isinstance(v, str)}
+        db = json.load(f)                  # written back as-is, so urls are not expanded into image paths
+    used = {os.path.basename(v) for g in resolve_images(json.loads(json.dumps(db))).get("games", [])
+            for k, v in g.items() if k.startswith("image") and isinstance(v, str)}
     files = sorted(f for f in os.listdir(OVERLAY_DIR) if f.lower().endswith(TYPES_EXT) and not f.startswith("."))
     for gone in sorted(used - set(files)):
         log(f"OVERLAYS: image missing for entry: {gone} (entry kept)")
@@ -191,12 +213,12 @@ def sync_overlays():
 
 def fetch_missing_images():
     """Download overlay images that overlays.json gives a url for but that aren't in overlays/ yet.
-    url / url_p2 pair with image / image_p2. Images are cached locally and kept out of git."""
+    url / url_p2 pair with image / image_p2. Images are cached locally and kept out of git.
+    Returns True if any image is still missing (so the caller retries later)."""
     import urllib.request
-    with open(OVERLAY_JSON) as f:
-        db = json.load(f)
-    for g in db.get("games", []):
-        for img_key, url_key in (("image", "url"), ("image_p2", "url_p2")):
+    missing = False
+    for g in load_overlays().get("games", []):
+        for img_key, url_key in IMG_PAIRS:
             img, url = g.get(img_key), g.get(url_key)
             if not img or not url or not url.startswith(("https://", "http://")):
                 continue
@@ -209,28 +231,32 @@ def fetch_missing_images():
                     ctype = r.headers.get("Content-Type", "")
                     data = r.read(5_000_001)
                 if not ctype.startswith("image/") or len(data) > 5_000_000:
-                    log(f"OVERLAYS: skipped {url} (type {ctype or '?'}, {len(data)} bytes)"); continue
+                    log(f"OVERLAYS: skipped {url} (type {ctype or '?'}, {len(data)} bytes)"); missing = True; continue
                 with open(dest + ".tmp", "wb") as f:
                     f.write(data)
                 os.replace(dest + ".tmp", dest)
                 log(f"OVERLAYS: downloaded {os.path.basename(img)} from {url}")
             except Exception as e:
-                log(f"OVERLAYS: download failed for {url}: {e}")
+                log(f"OVERLAYS: download failed for {url}: {e}"); missing = True
+    return missing
 
 
 def overlay_watcher():
-    seen = None
+    """Every 2 s: on any change to overlays/ or overlays.json, fetch missing images, add entries for
+    dropped-in images and tell phones to reload. A failed download is retried once a minute."""
+    seen, retry_at = None, 0
     while True:
         try:
             snap = (sorted(os.listdir(OVERLAY_DIR)), os.path.getmtime(OVERLAY_JSON))
-            if snap != seen:
-                fetch_missing_images()
+            if snap != seen or (retry_at and time.time() >= retry_at):
+                retry_at = time.time() + 60 if fetch_missing_images() else 0
                 added = sync_overlays()
                 for t in added:
                     log(f"OVERLAYS: added '{t}' (default grid) to overlays.json")
-                if seen is not None:            # tell phones to reload (also covers hand edits to the JSON)
+                now = (sorted(os.listdir(OVERLAY_DIR)), os.path.getmtime(OVERLAY_JSON))
+                if seen is not None and now != seen:   # tell phones to reload (also covers hand edits to the JSON)
                     for sock in list(CLIENTS): push(sock, {"overlays": "changed"})
-                seen = (sorted(os.listdir(OVERLAY_DIR)), os.path.getmtime(OVERLAY_JSON))
+                seen = now
         except Exception as e:
             log(f"OVERLAYS: error {e}")
         time.sleep(2)
@@ -259,7 +285,8 @@ class Handler(BaseHTTPRequestHandler):
         path = os.path.join(HERE, name) if name else None
         if not path or not os.path.exists(path):
             self.send_error(404); return
-        body = open(path, "rb").read()
+        body = (json.dumps(load_overlays()).encode() if name == "overlays.json"
+                else open(path, "rb").read())
         self.send_response(200)
         self.send_header("Content-Type", TYPES[os.path.splitext(name)[1].lower()])
         self.send_header("Cache-Control", "no-store")
