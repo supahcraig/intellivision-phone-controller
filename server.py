@@ -1,0 +1,350 @@
+"""Phone-as-Intellivision-controller POC: one stdlib server for HTTP(S) + WebSocket.
+
+  python3 -I server.py            # HTTP on :8765 (tap test)
+  python3 -I server.py --dry-run  # log events only, inject no keys
+  HTTPS on :8766 also starts if cert.pem/key.pem exist in this folder (tilt test).
+"""
+import base64, hashlib, json, os, re, socket, ssl, struct, sys, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import keys as _cg
+try:
+    import keys_vhid as _vhid
+except ImportError:
+    _vhid = None
+keys = _vhid if "--vhid" in sys.argv else _cg  # replaceable input backend
+
+DRY = "--dry-run" in sys.argv
+KEYPAD = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "clear", "enter", "top", "bl", "br"}
+DIRS = {"up", "down", "left", "right"}
+STALE_S = 0.5
+TYPES = {".html": "text/html", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+TYPES_EXT = (".png", ".jpg", ".jpeg")
+MIN_HOLD_S = 0.15  # the 150ms probe tap worked in-game; phone taps were 2-60ms
+lock = threading.Lock()
+
+
+def log(msg):
+    print(time.strftime("%H:%M:%S") + f".{int(time.time()*1000)%1000:03d} " + msg, flush=True)
+
+
+def front_app():
+    import subprocess
+    asn = subprocess.run(["lsappinfo", "front"], capture_output=True, text=True).stdout.strip()
+    out = subprocess.run(["lsappinfo", "info", "-only", "name", asn], capture_output=True, text=True).stdout
+    return out.split("=", 1)[-1].strip().strip('"') or "?"
+
+
+def inject(name, down, player=1):
+    if DRY: return
+    try:
+        keys.key(name, down, player)
+    except KeyError:
+        log(f"  no OpenEmu keyboard binding for P{player} '{name}' (set one in OpenEmu > Preferences > Controls)")
+
+
+class Conn:
+    """Held state for one phone connection, per controller (1/2); released on disconnect or stale disc stream.
+    Messages may carry "p" (controller) so one phone can drive both controllers (e.g. Microsurgeon)."""
+    def __init__(self, peer):
+        self.addr, self.player = peer, 1
+        self.peer, self.held_keys, self.held_dirs, self.last_tilt = f"{peer} P1", set(), {}, {}
+        self.down_at, self.pending_up = {}, {}
+
+    def tag(self, p):
+        return "" if p == self.player else f" ->C{p}"
+
+    def press(self, k, p):
+        key = (k, p)
+        with lock:
+            t = self.pending_up.pop(key, None)
+            if t: t.cancel()                      # re-pressed before its delayed release: stay held
+            elif key not in self.held_keys:
+                self.held_keys.add(key); inject(k, True, p)
+            self.down_at[key] = time.time()
+        log(f"{self.peer} KEY DOWN {k}{self.tag(p)}   [front app: {front_app()}]")
+
+    def release(self, k, p, force=False):
+        key = (k, p)
+        with lock:
+            if key not in self.held_keys: return
+            wait = 0 if force else MIN_HOLD_S - (time.time() - self.down_at.get(key, 0))
+            if wait > 0:                          # stretch short taps so the game's keypad scan sees them
+                if key not in self.pending_up:
+                    t = threading.Timer(wait, self._up, (k, p, f"held to {int(MIN_HOLD_S*1000)}ms"))
+                    self.pending_up[key] = t; t.start()
+                return
+        self._up(k, p, "force" if force else "")
+
+    def _up(self, k, p, note):
+        key = (k, p)
+        with lock:
+            self.pending_up.pop(key, None)
+            if key not in self.held_keys: return
+            self.held_keys.discard(key); inject(k, False, p)
+            held = int((time.time() - self.down_at.get(key, time.time())) * 1000)
+        log(f"{self.peer} KEY UP   {k}{self.tag(p)}   (down {held}ms{', ' + note if note else ''})")
+
+    def set_dirs(self, new, why, p):
+        with lock:
+            old = self.held_dirs.get(p, set())
+            for d in old - new: inject(d, False, p)
+            for d in new - old: inject(d, True, p)
+            self.held_dirs[p] = set(new)
+        if old != new:
+            log(f"{self.peer} DIR{self.tag(p)} {'+'.join(sorted(old)) or 'neutral'} -> {'+'.join(sorted(new)) or 'neutral'} ({why})")
+
+    def release_all(self, why):
+        for k, p in list(self.held_keys): self.release(k, p, force=True)
+        for p in list(self.held_dirs): self.set_dirs(set(), why, p)
+
+
+def ws_recv(sock):
+    def rd(n):
+        b = b""
+        while len(b) < n:
+            c = sock.recv(n - len(b))
+            if not c: raise ConnectionError
+            b += c
+        return b
+    h = rd(2); op = h[0] & 0x0F; n = h[1] & 0x7F
+    if n == 126: n = struct.unpack(">H", rd(2))[0]
+    elif n == 127: n = struct.unpack(">Q", rd(8))[0]
+    mask = rd(4) if h[1] & 0x80 else b"\0\0\0\0"
+    data = bytes(b ^ mask[i % 4] for i, b in enumerate(rd(n)))
+    return op, data
+
+
+CLIENTS = {}          # sock -> send lock, for pushing the current game to every phone
+GAME = {"title": None}
+IGNORE_TITLES = {"", "OpenEmu", "System Files", "Preferences", "Settings", "Controls"}
+GAME_SCRIPT = ('tell application "System Events" to tell process "OpenEmu" to get value of attribute "AXTitle" of every window')
+
+
+def current_game():
+    """Frontmost OpenEmu window whose title isn't one of OpenEmu's own windows (windows come in front-to-back order)."""
+    import subprocess
+    r = subprocess.run(["osascript", "-e", GAME_SCRIPT], capture_output=True, text=True, timeout=5)
+    if r.returncode != 0:
+        return None
+    for t in (x.strip() for x in r.stdout.strip().split(", ")):
+        if t not in IGNORE_TITLES and t != "missing value":
+            return t
+    return None
+
+
+def push(sock, obj):
+    lock = CLIENTS.get(sock)
+    if lock:
+        with lock:
+            try: ws_send(sock, json.dumps(obj))
+            except OSError: pass
+
+
+def game_watcher():
+    while True:
+        try:
+            g = current_game()
+        except Exception:
+            g = None
+        if g != GAME["title"]:
+            GAME["title"] = g
+            log(f"GAME -> {g or '(none)'}")
+            for sock in list(CLIENTS): push(sock, {"game": g})
+        time.sleep(1.5)
+
+
+OVERLAY_DIR, OVERLAY_JSON = os.path.join(HERE, "overlays"), os.path.join(HERE, "overlays.json")
+os.makedirs(os.path.join(HERE, "overlays"), exist_ok=True)
+
+
+def title_from_filename(fn):
+    """night-stalker-overlay.jpg -> Night Stalker"""
+    stem = os.path.splitext(fn)[0]
+    stem = re.sub(r"[-_ ]*overlay$", "", stem, flags=re.I)
+    return " ".join(w.capitalize() for w in re.split(r"[-_ ]+", stem) if w)
+
+
+def sync_overlays():
+    """Add a JSON entry for each image in overlays/ that no entry references. Returns the new titles."""
+    with open(OVERLAY_JSON) as f:
+        db = json.load(f)
+    used = {os.path.basename(v) for g in db.get("games", []) for k, v in g.items() if k.startswith("image") and isinstance(v, str)}
+    files = sorted(f for f in os.listdir(OVERLAY_DIR) if f.lower().endswith(TYPES_EXT) and not f.startswith("."))
+    for gone in sorted(used - set(files)):
+        log(f"OVERLAYS: image missing for entry: {gone} (entry kept)")
+    added = []
+    for fn in files:
+        if fn not in used:
+            t = title_from_filename(fn)
+            db.setdefault("games", []).append({"titles": [t], "image": f"overlays/{fn}"})
+            added.append(t)
+    if added:
+        tmp = OVERLAY_JSON + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(db, f, indent=2); f.write("\n")
+        os.replace(tmp, OVERLAY_JSON)
+    return added
+
+
+def fetch_missing_images():
+    """Download overlay images that overlays.json gives a url for but that aren't in overlays/ yet.
+    url / url_p2 pair with image / image_p2. Images are cached locally and kept out of git."""
+    import urllib.request
+    with open(OVERLAY_JSON) as f:
+        db = json.load(f)
+    for g in db.get("games", []):
+        for img_key, url_key in (("image", "url"), ("image_p2", "url_p2")):
+            img, url = g.get(img_key), g.get(url_key)
+            if not img or not url or not url.startswith(("https://", "http://")):
+                continue
+            dest = os.path.join(OVERLAY_DIR, os.path.basename(img))
+            if os.path.exists(dest):
+                continue
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "intellivision-phone-controller"})
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    ctype = r.headers.get("Content-Type", "")
+                    data = r.read(5_000_001)
+                if not ctype.startswith("image/") or len(data) > 5_000_000:
+                    log(f"OVERLAYS: skipped {url} (type {ctype or '?'}, {len(data)} bytes)"); continue
+                with open(dest + ".tmp", "wb") as f:
+                    f.write(data)
+                os.replace(dest + ".tmp", dest)
+                log(f"OVERLAYS: downloaded {os.path.basename(img)} from {url}")
+            except Exception as e:
+                log(f"OVERLAYS: download failed for {url}: {e}")
+
+
+def overlay_watcher():
+    seen = None
+    while True:
+        try:
+            snap = (sorted(os.listdir(OVERLAY_DIR)), os.path.getmtime(OVERLAY_JSON))
+            if snap != seen:
+                fetch_missing_images()
+                added = sync_overlays()
+                for t in added:
+                    log(f"OVERLAYS: added '{t}' (default grid) to overlays.json")
+                if seen is not None:            # tell phones to reload (also covers hand edits to the JSON)
+                    for sock in list(CLIENTS): push(sock, {"overlays": "changed"})
+                seen = (sorted(os.listdir(OVERLAY_DIR)), os.path.getmtime(OVERLAY_JSON))
+        except Exception as e:
+            log(f"OVERLAYS: error {e}")
+        time.sleep(2)
+
+
+def ws_send(sock, text):
+    p = text.encode(); n = len(p)
+    hdr = bytes([0x81, n]) if n < 126 else bytes([0x81, 126]) + struct.pack(">H", n)
+    sock.sendall(hdr + p)
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    def log_message(self, *a): pass
+
+    def do_GET(self):
+        if self.path == "/ws" and self.headers.get("Upgrade", "").lower() == "websocket":
+            return self.websocket()
+        req = self.path.split("?")[0]
+        # serve only: the page, overlays.json, and images in this folder or overlays/ (bare names, no other paths)
+        base = os.path.basename(req)
+        img = base.lower().endswith(TYPES_EXT) and base not in ("", ".", "..")
+        name = ("index.html" if req == "/" else "overlays.json" if req == "/overlays.json"
+                else base if img and req == "/" + base
+                else "overlays/" + base if img and req == "/overlays/" + base else None)
+        path = os.path.join(HERE, name) if name else None
+        if not path or not os.path.exists(path):
+            self.send_error(404); return
+        body = open(path, "rb").read()
+        self.send_response(200)
+        self.send_header("Content-Type", TYPES[os.path.splitext(name)[1].lower()])
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers(); self.wfile.write(body)
+
+    def websocket(self):
+        acc = base64.b64encode(hashlib.sha1((self.headers["Sec-WebSocket-Key"] +
+              "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
+        self.send_response(101); self.send_header("Upgrade", "websocket")
+        self.send_header("Connection", "Upgrade"); self.send_header("Sec-WebSocket-Accept", acc)
+        self.end_headers(); self.wfile.flush()
+        sock = self.connection
+        c = Conn(f"{self.client_address[0]}{' wss' if isinstance(sock, ssl.SSLSocket) else ' ws'}")
+        log(f"{c.peer} CONNECTED{' (dry-run)' if DRY else ''}")
+        CLIENTS[sock] = threading.Lock()
+        push(sock, {"game": GAME["title"]})
+        alive = [True]
+
+        def watchdog():
+            while alive[0]:
+                time.sleep(0.1)
+                for p, held in list(c.held_dirs.items()):
+                    if held and time.time() - c.last_tilt.get(p, 0) > STALE_S:
+                        c.set_dirs(set(), "stale stream", p)
+        threading.Thread(target=watchdog, daemon=True).start()
+        try:
+            while True:
+                op, data = ws_recv(sock)
+                if op == 8: break
+                if op == 9: sock.sendall(bytes([0x8A, 0])); continue
+                if op != 1: continue
+                m = json.loads(data)
+                t = m.get("t")
+                p = m.get("p") if m.get("p") in (1, 2) else c.player   # optional per-message controller
+                if t == "down" and m.get("k") in KEYPAD: c.press(m["k"], p)
+                elif t == "up" and m.get("k") in KEYPAD: c.release(m["k"], p)
+                elif t in ("tilt", "dpad"):
+                    c.last_tilt[p] = time.time()
+                    c.set_dirs({d for d in m.get("dirs", []) if d in DIRS}, t, p)
+                elif t == "releaseAll": c.release_all(m.get("why", "phone"))
+                elif t == "hello":
+                    pl = int(m.get("player", 1)) if str(m.get("player", 1)) in ("1", "2") else 1
+                    if pl != c.player: c.release_all("player change")
+                    c.player, c.peer = pl, f"{c.addr} P{pl}"
+                    bound = keys.reload() if hasattr(keys, "reload") else [1]
+                    log(f"{c.peer} is player {pl}" + ("" if pl in bound else "  (OpenEmu has NO keyboard bindings for this player yet)"))
+                    push(sock, {"player": pl, "bound": pl in bound})
+                push(sock, {"ack": t, "k": m.get("k"), "p": p, "dirs": sorted(c.held_dirs.get(p, ()))})
+        except (ConnectionError, OSError, ValueError):
+            pass
+        finally:
+            alive[0] = False
+            CLIENTS.pop(sock, None)
+            c.release_all("disconnect")
+            log(f"{c.peer} DISCONNECTED (all inputs released)")
+
+
+def lan_ip():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("192.168.0.1", 9)); return s.getsockname()[0]
+    finally:
+        s.close()
+
+
+if __name__ == "__main__":
+    if not DRY and not keys.can_post():
+        sys.exit("No permission to post key events; run with --dry-run or grant Accessibility.")
+    ip = lan_ip()
+    http = ThreadingHTTPServer(("0.0.0.0", 8765), Handler)
+    threading.Thread(target=http.serve_forever, daemon=True).start()
+    threading.Thread(target=game_watcher, daemon=True).start()
+    threading.Thread(target=overlay_watcher, daemon=True).start()
+    log(f"Tap test:  http://{ip}:8765/{'   [DRY RUN]' if DRY else ''}")
+    cert, key = os.path.join(HERE, "cert.pem"), os.path.join(HERE, "key.pem")
+    if os.path.exists(cert) and os.path.exists(key):
+        https = ThreadingHTTPServer(("0.0.0.0", 8766), Handler)
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.load_cert_chain(cert, key)
+        https.socket = ctx.wrap_socket(https.socket, server_side=True)
+        threading.Thread(target=https.serve_forever, daemon=True).start()
+        log(f"Tilt test: https://{ip}:8766/")
+    else:
+        log("No cert.pem/key.pem: HTTPS (tilt) disabled")
+    try:
+        while True: time.sleep(3600)
+    except KeyboardInterrupt:
+        pass

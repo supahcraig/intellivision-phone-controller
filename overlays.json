@@ -1,0 +1,107 @@
+{
+  "_comment": "grid edges are image pixels (cols: 4 x-edges, rows: 5 y-edges); the view is cropped to the outer edges. default_grid is fractions of the card, used when a game has no grid.",
+  "default_grid": {
+    "cols": [
+      0.11,
+      0.37,
+      0.62,
+      0.89
+    ],
+    "rows": [
+      0.26,
+      0.44,
+      0.63,
+      0.8,
+      0.92
+    ]
+  },
+  "games": [
+    {
+      "titles": [
+        "Bomb Squad"
+      ],
+      "image": "overlays/bomb-squad-overlay.jpg",
+      "grid": {
+        "cols": [
+          44,
+          124,
+          206,
+          291
+        ],
+        "rows": [
+          136,
+          229,
+          338,
+          429,
+          494
+        ]
+      },
+      "side": {
+        "top": "Circuit / Speed Up",
+        "bl": "Work Tool",
+        "br": "Drop"
+      }
+    },
+    {
+      "titles": [
+        "TRON - Deadly Discs",
+        "Tron Deadly Discs"
+      ],
+      "image": "overlays/tron-deadly-discs-overlay.jpg",
+      "grid": {
+        "cols": [
+          30,
+          122,
+          213,
+          308
+        ],
+        "rows": [
+          147,
+          243,
+          340,
+          432,
+          498
+        ]
+      },
+      "labels": [
+        "clear",
+        "0",
+        "enter"
+      ]
+    },
+    {
+      "titles": [
+        "Night Stalker"
+      ],
+      "image": "overlays/night-stalker-overlay.jpg"
+    },
+    {
+      "titles": [
+        "Astrosmash"
+      ],
+      "image": "overlays/astrosmash.jpg"
+    },
+    {
+      "titles": [
+        "Utopia"
+      ],
+      "image": "overlays/utopia.jpg"
+    },
+    {
+      "titles": [
+        "Microsurgeon"
+      ],
+      "image": "overlays/microsurgeon-left.jpg",
+      "image_p2": "overlays/microsurgeon-right.jpg",
+      "side": {
+        "top": "Prepare to Shoot",
+        "bl": "Prepare to Shoot",
+        "br": "Prepare to Shoot"
+      },
+      "labels": [
+        "clear",
+        "enter"
+      ]
+    }
+  ]
+}

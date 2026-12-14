@@ -1,0 +1,15 @@
+# downloaded driver source / installer (fetched by vhid-bridge/Makefile or by hand)
+vendor/
+# local backups of personal OpenEmu bindings
+backup/
+# overlay images are downloaded on demand from overlays.json urls (or dropped in locally)
+overlays/*
+!overlays/.gitkeep
+# build output / caches
+vhid-bridge/vhid-bridge
+vhid-bridge/*.o
+__pycache__/
+*.tmp
+cert.pem
+key.pem
+.DS_Store

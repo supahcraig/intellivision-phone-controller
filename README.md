@@ -1,0 +1,150 @@
+# intellivision-phone-controller
+
+Use your iPhone as an Intellivision controller for [OpenEmu](https://openemu.org) on a Mac: a touch keypad
+showing the game's own overlay card, a touch disc, the three side buttons, and the overlay switches
+automatically to match the game you're playing. Two phones give you player 1 and player 2.
+
+This is a proof of concept. It works, it's a bit fiddly to set up, and it's a stepping stone toward a
+dedicated ESP32 touchscreen controller.
+
+```
+iPhone (Safari / Home Screen app)
+   │  WebSocket over local Wi-Fi
+   ▼
+server.py  ── serves the page + overlays, watches OpenEmu's game window title
+   │  "down 95" / "up 95" (HID usage codes) on 127.0.0.1:8767
+   ▼
+vhid-bridge (root) ── Karabiner DriverKit virtual HID keyboard
+   ▼
+OpenEmu  ── sees a real keyboard, uses your Intellivision keyboard bindings
+```
+
+## Why a virtual keyboard?
+
+OpenEmu reads keyboards straight from the HID layer (`IOHIDManager`). Ordinary synthetic key events
+(`CGEventPost`, what most "send a keystroke" tools use) never reach it, so games ignore them. A virtual
+HID keyboard looks like real hardware, so OpenEmu accepts it. The keys sent are read from your own OpenEmu
+bindings, so whatever you've bound is what the phone presses.
+
+## Requirements
+
+- macOS with OpenEmu and the Intellivision core
+- Xcode command line tools (`clang`, `git`)
+- Python 3 (stdlib only, nothing to `pip install`)
+- An iPhone on the same Wi-Fi network
+- Admin rights (to install and approve the driver)
+
+Managed/corporate Macs may block third-party driver extensions.
+
+## Setup
+
+### 1. Install the virtual keyboard driver (one time)
+
+Download `Karabiner-DriverKit-VirtualHIDDevice-9.0.0.pkg` from the
+[v9.0.0 release](https://github.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/releases/tag/v9.0.0)
+(the bridge is built against that version's client protocol), then:
+
+```sh
+sudo installer -pkg Karabiner-DriverKit-VirtualHIDDevice-9.0.0.pkg -target /
+/Applications/.Karabiner-VirtualHIDDevice-Manager.app/Contents/MacOS/Karabiner-VirtualHIDDevice-Manager activate
+```
+
+Approve the extension in **System Settings → General → Login Items & Extensions → Driver Extensions**.
+
+### 2. Build the bridge (one time)
+
+```sh
+make -C vhid-bridge      # clones the driver's client headers into vendor/ and compiles
+```
+
+### 3. Run it: three terminal tabs
+
+```sh
+# tab 1: driver daemon
+sudo '/Library/Application Support/org.pqrs/Karabiner-DriverKit-VirtualHIDDevice/Applications/Karabiner-VirtualHIDDevice-Daemon.app/Contents/MacOS/Karabiner-VirtualHIDDevice-Daemon'
+
+# tab 2: bridge (wait for "virtual_hid_keyboard_ready 1")
+sudo ./vhid-bridge/vhid-bridge
+
+# tab 3: phone server
+python3 -I server.py --vhid
+```
+
+The server prints the URL to open on the phone, e.g. `http://192.168.x.x:8765/`.
+
+### 4. Permissions macOS will ask for
+
+| Prompt | Why |
+|---|---|
+| Driver extension approval | the virtual keyboard |
+| Accessibility for your terminal app | reading OpenEmu's window title to pick the overlay |
+| Allow incoming connections (firewall) for Python | so the phone can reach the server |
+
+### 5. On the phone
+
+Open the URL in Safari, then **Share → Add to Home Screen** and launch it from there for a full-screen
+app with no Safari bars. Tap the dot in the top-right corner for the event log, the game list and the
+**Player 1 / Player 2** switch.
+
+## Overlays
+
+`overlays.json` maps game titles to overlay card images:
+
+```json
+{
+  "titles": ["TRON - Deadly Discs", "Tron Deadly Discs"],
+  "image": "overlays/tron-deadly-discs-overlay.jpg",
+  "url": "https://…/tron.jpg",
+  "grid": { "cols": [30, 122, 213, 308], "rows": [147, 243, 340, 432, 498] },
+  "labels": ["clear", "0", "enter"],
+  "side": { "top": "Top", "bl": "Lower L", "br": "Lower R" }
+}
+```
+
+| Field | |
+|---|---|
+| `titles` | names to match against OpenEmu's window title (case/punctuation-insensitive, partial match) |
+| `image` | local path of the card image |
+| `url` | optional: downloaded into `overlays/` on first run if the image is missing |
+| `image_p2`, `url_p2` | optional: a different card for player 2 (e.g. Microsurgeon left/right) |
+| `grid` | optional: zone edges in image pixels, 4 column edges and 5 row edges, measured at the gaps between printed keys. The card is cropped to the outer edges. Without it, `default_grid` (fractions of the card) is used |
+| `labels` | optional: keys with no artwork that should show faint text labels |
+| `side` | optional: names for the three side buttons |
+
+Drop a new image into `overlays/` and the server adds an entry for it within a couple of seconds, using
+the filename as the title (`burger-time-overlay.png` → "Burger Time") and the default grid. Phones pick
+up changes to `overlays.json` without a reload. Overlay images aren't included in this repo.
+
+## Two players
+
+OpenEmu keyboard bindings decide which player a key belongs to, so player 2 needs its **own** set of keys,
+even though nobody types them (the phone does). Set player 2's Intellivision keyboard bindings in
+OpenEmu → Preferences → Controls to keys that player 1 doesn't use. `add_p2_bindings.py` can write a
+ready-made set (top-row digits, `[` `]`, I J K L, Z A S). Quit OpenEmu first; it backs up your bindings.
+
+Careful: assigning one of player 1's keys to player 2 in OpenEmu's Preferences silently removes it from
+player 1.
+
+## Files
+
+| | |
+|---|---|
+| `server.py` | HTTP + WebSocket server, game-title watcher, overlays watcher/downloader |
+| `index.html` | the phone page |
+| `keys_vhid.py` | input backend: virtual keyboard via the bridge, mapping from your OpenEmu bindings |
+| `keys.py` | synthetic-event backend (doesn't work with OpenEmu; kept for comparison/other emulators) |
+| `vhid-bridge/` | tiny C++ client for the Karabiner virtual keyboard |
+| `probe.py` | hands-off test: holds Right, taps keypad 1 once OpenEmu is frontmost |
+| `add_p2_bindings.py` | writes player-2 keyboard bindings into OpenEmu's bindings file |
+
+## Uninstall the driver
+
+```sh
+bash '/Library/Application Support/org.pqrs/Karabiner-DriverKit-VirtualHIDDevice/scripts/uninstall/deactivate_driver.sh'
+sudo bash '/Library/Application Support/org.pqrs/Karabiner-DriverKit-VirtualHIDDevice/scripts/uninstall/remove_files.sh'
+```
+
+## What's next
+
+An ESP32-S3 (or RP2040) that shows up as a real USB keyboard would remove the driver, the daemon and the
+root bridge entirely, and is the first step toward a dedicated touchscreen controller.

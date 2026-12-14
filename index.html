@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="INTV Pad">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>INTV POC</title>
+<style>
+  html, body { touch-action: none; overscroll-behavior: none; }
+  * { box-sizing: border-box; }
+  body { font: 15px -apple-system, sans-serif; margin: 0; background: #111; color: #eee; height: 100dvh; overflow: hidden;
+         display: flex; flex-direction: column; gap: 10px;
+         padding: calc(6px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
+         -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  /* connection = small dot in the corner; tap it to toggle the event log */
+  #status { position: fixed; top: calc(6px + env(safe-area-inset-top)); right: 6px; width: 14px; height: 14px; border-radius: 50%;
+            background: #d33; z-index: 10; box-shadow: 0 0 0 2px #111; }
+  #status.ok { background: #3c6; }
+  #badge { position: fixed; top: calc(3px + env(safe-area-inset-top)); right: 26px; z-index: 10; font: bold 13px -apple-system, sans-serif;
+           color: #fff; background: #345; padding: 1px 6px; border-radius: 5px; }
+  #badge.p2 { background: #a3a; }
+  #badge.warn { outline: 2px solid #d33; }
+  #players { display: flex; gap: 6px; margin-bottom: 8px; }
+  #players button { flex: 1; padding: 10px; border-radius: 6px; border: 0; background: #444; color: #fff; font-size: 15px; font-weight: bold; }
+  #players button.cur { background: #36c; }
+  #padWrap { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; align-items: center; }
+  button { touch-action: none; -webkit-tap-highlight-color: transparent; }
+  button.on { background: #c80 !important; }
+  #pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background-size: 100% 100%; }
+  #pad button { font-size: 24px; height: 52px; border-radius: 10px; border: 2px solid #555; background: #333; color: #fff; }
+  /* overlay mode: only the keypad region of the card image is shown; 12 zones fill it */
+  #pad.overlay { display: block; position: relative; overflow: hidden; border-radius: 10px;
+                 flex: none; }
+  #pad.overlay img { position: absolute; pointer-events: none; }
+  #pad.overlay button { position: absolute; height: auto; background: transparent; color: transparent;
+                        border: 1px dashed rgba(0,0,0,0.15); border-radius: 8px; }
+  #pad.overlay button.on { background: rgba(255,160,0,0.45) !important; }
+  #pad.overlay button.lbl { color: rgba(255,255,255,0.45); font-size: 16px; }
+  #lower { flex: none; display: flex; gap: 10px; align-items: center; }
+  .disc { position: relative; width: min(46vw, 30dvh, 230px); aspect-ratio: 1; border-radius: 50%;
+          background: radial-gradient(circle, #2a2a2a 0 18%, #3a3a3a 19% 100%); border: 3px solid #666; touch-action: none; flex: none; }
+  .disc .dot { position: absolute; width: 22%; height: 22%; border-radius: 50%; background: #c80; left: 39%; top: 39%; display: none; pointer-events: none; }
+  .disc .lbl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 14px ui-monospace, monospace; pointer-events: none; }
+  #side { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #side button { height: 70px; border-radius: 12px; border: 0; background: #446; color: #fff; font-size: 15px; }
+  #side .top { grid-column: 1 / 3; background: #464; }
+  #panel { display: none; position: fixed; left: 8px; right: 30px; top: calc(6px + env(safe-area-inset-top)); z-index: 9;
+           background: rgba(0,0,0,0.88); padding: 8px; border-radius: 8px; }
+  #panel.show { display: block; }
+  #games { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  #games button { padding: 8px 10px; border-radius: 6px; border: 0; background: #444; color: #fff; font-size: 14px; }
+  #games button.cur { background: #c80; }
+  #log { font: 11px ui-monospace, monospace; color: #9e9; white-space: pre; }
+</style>
+</head><body>
+<div id="status"></div><div id="badge">P1</div>
+<div id="padWrap"><div id="pad"></div></div>
+<div id="lower">
+  <div class="disc" id="disc"><div class="dot"></div><div class="lbl">neutral</div></div>
+  <div id="side">
+    <button class="top" data-k="top">Top</button>
+    <button data-k="bl">Lower L</button>
+    <button data-k="br">Lower R</button>
+  </div>
+</div>
+<div id="panel"><div id="players"><button data-p="1">Player 1</button><button data-p="2">Player 2</button></div><div id="games"></div><div id="log"></div></div>
+<script>
+const LAYOUT = [["1","1"],["2","2"],["3","3"],["4","4"],["5","5"],["6","6"],
+                ["7","7"],["8","8"],["9","9"],["clear","Clear"],["0","0"],["enter","Enter"]];
+const DEAD = 0.22;    // dead zone, fraction of disc radius
+const SEND_MS = 50;   // disc stream rate while touched (server releases if stale > 500ms)
+const $ = id => document.getElementById(id);
+const logLines = [];
+function log(s) { logLines.unshift(new Date().toISOString().slice(17, 23) + " " + s); logLines.length = 6; $("log").textContent = logLines.join("\n"); }
+
+// --- Player (per phone, remembered; ?player=2 also works) ---
+let player = +(new URLSearchParams(location.search).get("player") || localStorage.getItem("player") || 1);
+function setPlayer(p) {
+  player = p; localStorage.setItem("player", p);
+  $("badge").textContent = "P" + p; $("badge").classList.toggle("p2", p === 2);
+  document.querySelectorAll("#players button").forEach(b => b.classList.toggle("cur", +b.dataset.p === p));
+  send({t: "hello", player: p});
+  try { if (current) applyOverlay(current); } catch {}   // P1/P2 may use different cards ("current" not declared yet at startup)
+}
+// --- WebSocket ---
+let ws;
+function connect() {
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onopen = () => { $("status").className = "ok"; log("connected"); send({t: "hello", player}); };
+  ws.onclose = () => { $("status").className = ""; log("disconnected, retrying"); releaseLocal(); setTimeout(connect, 1000); };
+  ws.onmessage = e => { const m = JSON.parse(e.data);
+    if ("game" in m) return gameChanged(m.game);
+    if ("player" in m) { $("badge").classList.toggle("warn", !m.bound);
+      return log("you are player " + m.player + (m.bound ? "" : " (no OpenEmu keyboard bindings for P" + m.player + ")")); }
+    if (m.overlays === "changed") return loadDB("changed");
+    if (m.ack !== "dpad") log("mac ack " + m.ack + (m.k ? " " + m.k : "")); };
+}
+function send(m) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(m)); return true; } return false; }
+connect();
+$("status").addEventListener("pointerdown", () => $("panel").classList.toggle("show"));
+$("badge").addEventListener("pointerdown", () => $("panel").classList.toggle("show"));
+document.querySelectorAll("#players button").forEach(b => b.addEventListener("pointerdown", e => {
+  e.preventDefault(); releaseLocal(); setPlayer(+b.dataset.p); $("panel").classList.remove("show"); }));
+setPlayer(player);
+
+// --- Buttons (keypad + side): press/release per pointer, multi-touch safe ---
+const active = new Map();
+function wire(b) {
+  const k = b.dataset.k;
+  b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId);
+    active.set(e.pointerId, b); b.classList.add("on"); send({t: "down", k}); log("down " + k); });
+  const end = why => e => { if (active.get(e.pointerId) !== b) return; active.delete(e.pointerId);
+    b.classList.remove("on"); send({t: "up", k}); log("up " + k + (why ? " (" + why + ")" : "")); };
+  b.addEventListener("pointerup", end(""));
+  b.addEventListener("pointercancel", end("cancel"));
+  b.addEventListener("lostpointercapture", end("lost"));
+}
+const pad = $("pad");
+// Per-game overlay: image + keypad region (fractions of the image) + side-button labels.
+const buttons = [];
+for (const [k, label] of LAYOUT) { const b = document.createElement("button"); b.textContent = label; b.dataset.k = k; pad.appendChild(b); wire(b); buttons.push(b); }
+// Overlays come from overlays.json: titles -> image, optional grid (image px), side labels, labelled blank keys.
+let DB = {default_grid: null, games: []}, overlayImg = null, current = null;
+const norm = t => (t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const findGame = title => { const n = norm(title);
+  return DB.games.find(g => g.titles.some(t => { const m = norm(t); return m && (n.includes(m) || m.includes(n)); })); };
+const SIDE_DEFAULT = {top: "Top", bl: "Lower L", br: "Lower R"};
+
+function applyOverlay(g) {
+  const img = new Image();
+  img.onload = () => {
+    if (current !== g) return;                                   // a newer selection won
+    if (overlayImg) overlayImg.remove(); overlayImg = img;
+    const iw = img.naturalWidth, ih = img.naturalHeight, d = DB.default_grid;
+    const grid = g.grid || {cols: d.cols.map(f => f * iw), rows: d.rows.map(f => f * ih)};
+    const c = grid.cols, rw = grid.rows, L = c[0], T = rw[0], W = c[3] - L, H = rw[4] - T;
+    pad.classList.add("overlay"); pad.prepend(img);
+    Object.assign(img.style, {width: iw / W * 100 + "%", height: ih / H * 100 + "%",
+                              left: -L / W * 100 + "%", top: -T / H * 100 + "%"});
+    buttons.forEach((b, i) => { const x = i % 3, y = Math.floor(i / 3);
+      b.classList.toggle("lbl", (g.labels || []).includes(b.dataset.k));
+      Object.assign(b.style, {left: (c[x] - L) / W * 100 + "%", width: (c[x + 1] - c[x]) / W * 100 + "%",
+                              top: (rw[y] - T) / H * 100 + "%", height: (rw[y + 1] - rw[y]) / H * 100 + "%"}); });
+    setSide(g.side);
+    pad.dataset.ar = W / H; fit();
+    log("overlay " + g.titles[0] + (g.grid ? "" : " (default grid)"));
+  };
+  const src = (player === 2 && g.image_p2) || g.image;           // per-player card (e.g. Microsurgeon left/right)
+  img.onerror = () => log("overlay image not found: " + src);
+  img.src = src;
+}
+function setSide(side) { for (const [k, label] of Object.entries({...SIDE_DEFAULT, ...(side || {})}))
+  document.querySelector(`#side [data-k=${k}]`).textContent = label; }
+function clearOverlay() {
+  current = null;
+  if (overlayImg) { overlayImg.remove(); overlayImg = null; }
+  pad.classList.remove("overlay"); pad.removeAttribute("style"); delete pad.dataset.ar;
+  buttons.forEach(b => { b.removeAttribute("style"); b.classList.remove("lbl"); });
+  setSide(null); markCurrent();
+}
+function selectGame(g) {
+  if (!g) return clearOverlay();
+  releaseLocal(); send({t: "releaseAll", why: "game change"});
+  current = g; localStorage.setItem("game", g.titles[0]); applyOverlay(g); markCurrent();
+}
+const markCurrent = () => document.querySelectorAll("#games button").forEach(b => b.classList.toggle("cur", current && b.dataset.g === current.titles[0]));
+
+// Auto: the Mac pushes OpenEmu's game window title.
+let lastTitle, pendingTitle, dbReady = false;
+function gameChanged(title) {
+  if (!dbReady) { pendingTitle = title; return; }              // apply once overlays.json has loaded
+  if (title === lastTitle) return;
+  lastTitle = title;
+  if (!title) { log("no game window"); return; }               // keep the current overlay between games
+  const g = findGame(title);
+  log("game: " + title + (g ? "" : " (no overlay)"));
+  selectGame(g);
+}
+function loadDB(reason) {
+  return fetch("overlays.json", {cache: "no-store"}).then(r => r.json()).then(db => {
+    DB = db; $("games").textContent = "";
+    for (const g of DB.games) {
+      const b = document.createElement("button"); b.textContent = g.titles[0]; b.dataset.g = g.titles[0];
+      b.addEventListener("pointerdown", e => { e.preventDefault(); selectGame(g); $("panel").classList.remove("show"); });
+      $("games").appendChild(b);
+    }
+    if (reason) {                                                // reload: re-match the running game against the new list
+      log("overlays reloaded (" + DB.games.length + ")");
+      const t = lastTitle; lastTitle = undefined;
+      if (t) gameChanged(t); else markCurrent();
+      return;
+    }
+    dbReady = true;
+    const want = new URLSearchParams(location.search).get("game");   // ?game=... for testing
+    if (want) selectGame(findGame(want)); else if (pendingTitle) gameChanged(pendingTitle); else selectGame(findGame(localStorage.getItem("game")));
+  }).catch(e => log("overlays.json failed: " + e));
+}
+loadDB();
+// Size the card to the largest box with its aspect ratio that fits the space left above the disc.
+function fit() {
+  const ar = +pad.dataset.ar; if (!ar) return;
+  const wrap = $("padWrap"), aw = wrap.clientWidth, ah = wrap.clientHeight;
+  let w = aw, h = aw / ar; if (h > ah) { h = ah; w = ah * ar; }
+  pad.style.width = w + "px"; pad.style.height = h + "px";
+}
+addEventListener("resize", fit);
+if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+document.querySelectorAll("#side button").forEach(wire);
+
+// --- Disc: thumb angle from center -> 8 directions, streamed while touched.
+const SECTORS = [["right"], ["up","right"], ["up"], ["up","left"], ["left"], ["down","left"], ["down"], ["down","right"]];
+function makeDisc(el) {
+  const dot = el.querySelector(".dot"), lbl = el.querySelector(".lbl");
+  const d = {pointer: null, dirs: []};
+  const update = e => {
+    const r = el.getBoundingClientRect(), R = r.width / 2;
+    let dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R;
+    const mag = Math.hypot(dx, dy);
+    if (mag > 1) { dx /= mag; dy /= mag; }
+    dot.style.display = "block"; dot.style.left = (39 + dx * 39) + "%"; dot.style.top = (39 + dy * 39) + "%";
+    d.dirs = mag < DEAD ? [] : SECTORS[Math.round(((Math.atan2(-dy, dx) * 180 / Math.PI + 360) % 360) / 45) % 8];
+    lbl.textContent = d.dirs.join("+") || "neutral";
+  };
+  d.send = () => send({t: "dpad", dirs: d.dirs});
+  d.reset = () => { d.pointer = null; d.dirs = []; dot.style.display = "none"; lbl.textContent = "neutral"; };
+  el.addEventListener("pointerdown", e => { e.preventDefault(); if (d.pointer !== null) return;
+    d.pointer = e.pointerId; el.setPointerCapture(e.pointerId); update(e); d.send(); });
+  el.addEventListener("pointermove", e => { if (e.pointerId === d.pointer) update(e); });
+  const end = e => { if (e.pointerId !== d.pointer) return; d.reset(); d.send(); };
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => el.addEventListener(ev, end));
+  setInterval(() => { if (d.pointer !== null) d.send(); }, SEND_MS);
+  return d;
+}
+const discs = [makeDisc($("disc"))];
+
+
+function releaseLocal() {
+  for (const b of active.values()) b.classList.remove("on"); active.clear();
+  discs.forEach(d => d.reset());
+}
+// iOS Safari ignores user-scalable=no; block pinch (two thumbs = pinch) and double-tap zoom explicitly.
+for (const ev of ["gesturestart", "gesturechange", "gestureend", "dblclick"])
+  document.addEventListener(ev, e => e.preventDefault(), {passive: false});
+document.addEventListener("touchmove", e => { if (e.touches.length > 1 || e.scale !== 1) e.preventDefault(); }, {passive: false});
+// If iOS zooms anyway, rewrite the viewport tag: that usually snaps Safari back to scale 1.
+if (window.visualViewport) {
+  const vp = document.querySelector('meta[name=viewport]'), base = vp.content;
+  const unzoom = () => { if (visualViewport.scale > 1.01) { vp.content = base + ",minimum-scale=1"; setTimeout(() => vp.content = base, 60); log("zoom reset"); } };
+  visualViewport.addEventListener("resize", unzoom);
+  document.addEventListener("touchend", () => setTimeout(unzoom, 50));
+}
+let lastTouchEnd = 0;
+document.addEventListener("touchend", e => { const now = Date.now(); if (now - lastTouchEnd < 350) e.preventDefault(); lastTouchEnd = now; }, {passive: false});
+
+document.addEventListener("visibilitychange", () => { if (document.hidden) { releaseLocal(); send({t: "releaseAll", why: "page hidden"}); } });
+</script>
+</body></html>
