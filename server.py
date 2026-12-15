@@ -9,15 +9,20 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import keys as _cg
-try:
-    import keys_vhid as _vhid
-except ImportError:
-    _vhid = None
-keys = _vhid if "--vhid" in sys.argv else _cg  # replaceable input backend
+LINUX = sys.platform.startswith("linux")   # RetroPie on a Raspberry Pi: jzIntv + a uinput virtual keyboard
+_vhid = None
+if LINUX:
+    import keys_uinput as keys
+else:
+    import keys as _cg
+    try:
+        import keys_vhid as _vhid
+    except ImportError:
+        pass
+    keys = _vhid if "--vhid" in sys.argv else _cg  # replaceable input backend
 try:
     import hid_latency
-except (ImportError, OSError):
+except Exception:   # macOS only (IOKit)
     hid_latency = None
 LAT_KEY = 111   # HID usage F20: the latency test presses it; nothing should react to it
 LAT = {"ok": False, "why": "not started"}
@@ -55,6 +60,7 @@ def log(msg):
 
 
 def front_app():
+    if LINUX: return "jzIntv"
     import subprocess
     asn = subprocess.run(["lsappinfo", "front"], capture_output=True, text=True).stdout.strip()
     out = subprocess.run(["lsappinfo", "info", "-only", "name", asn], capture_output=True, text=True).stdout
@@ -66,7 +72,7 @@ def inject(name, down, player=1):
     try:
         keys.key(name, down, player)
     except KeyError:
-        log(f"  no OpenEmu keyboard binding for P{player} '{name}' (set one in OpenEmu > Preferences > Controls)")
+        log(f"  no keyboard binding for P{player} '{name}'" + ("" if LINUX else " (set one in OpenEmu > Preferences > Controls)"))
 
 
 class Conn:
@@ -147,7 +153,25 @@ IGNORE_TITLES = {"", "OpenEmu", "System Files", "Preferences", "Settings", "Cont
 GAME_SCRIPT = ('tell application "System Events" to tell process "OpenEmu" to get value of attribute "AXTitle" of every window')
 
 
+GAME_FILE = "/dev/shm/intv-phone-game"   # written by RetroPie's runcommand-onstart.sh (pi/ in this repo)
+
+
+def rom_title(path):
+    """/home/pi/RetroPie/roms/intellivision/B-17 Bomber (1981) (Mattel) [!].int -> B-17 Bomber"""
+    stem = os.path.splitext(os.path.basename(path.strip()))[0]
+    return re.sub(r"\s*[\(\[][^\)\]]*[\)\]]", "", stem).strip() or None
+
+
 def current_game():
+    if LINUX:
+        try:
+            with open(GAME_FILE) as f: return rom_title(f.read())
+        except FileNotFoundError:
+            return None
+    return mac_current_game()
+
+
+def mac_current_game():
     """Frontmost OpenEmu window whose title isn't one of OpenEmu's own windows (windows come in front-to-back order)."""
     import subprocess
     r = subprocess.run(["osascript", "-e", GAME_SCRIPT], capture_output=True, text=True, timeout=5)
@@ -465,7 +489,8 @@ def lan_ip():
 
 if __name__ == "__main__":
     if not DRY and not keys.can_post():
-        sys.exit("No permission to post key events; run with --dry-run or grant Accessibility.")
+        sys.exit("Cannot open /dev/uinput (is this user in the input group?); run with --dry-run to test."
+                 if LINUX else "No permission to post key events; run with --dry-run or grant Accessibility.")
     if keys is _vhid and not DRY and hid_latency:
         if LAT_KEY in {u for p in keys.PLAYERS.values() for u in p.values()}:
             LAT["why"] = "F20 is bound in OpenEmu; latency test disabled"
