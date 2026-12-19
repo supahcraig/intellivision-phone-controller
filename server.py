@@ -9,6 +9,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+_KNOWN_FLAGS = {"--vhid", "--dry-run"}
+_bad = [a for a in sys.argv[1:] if a not in _KNOWN_FLAGS]
+if _bad:
+    sys.exit(f"unknown argument(s): {' '.join(_bad)}  (did you mean --vhid or --dry-run?)")
 LINUX = sys.platform.startswith("linux")   # RetroPie on a Raspberry Pi: jzIntv + a uinput virtual keyboard
 _vhid = None
 if LINUX:
