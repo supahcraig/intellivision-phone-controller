@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" font-family="Helvetica, Arial, sans-serif">
+<style>.t{font-size:13px;fill:#222}.s{font-size:11px;fill:#666}.h{font-size:18px;font-weight:bold;fill:#111}.pin{font-size:12px;fill:#f4f6f8}.gp{font-size:10px;fill:#aab4bf}.mono{font-family:Menlo,Consolas,monospace}</style>
+<rect width="1000" height="980" fill="#ffffff"/>
+<text x="24" y="36" class="h">intelliv-touch wiring: DOIT ESP32 DevKit V1 (30-pin) + HW-504 thumbstick</text>
+<text x="24" y="55" class="s">Board seen from above, USB at the bottom. Pin names are the board silkscreen; GPIO numbers beside them. Filled pins are the ones in use.</text>
+<rect x="560" y="70" width="340" height="640" rx="10" fill="#1f2d3d" stroke="#0e1620" stroke-width="2"/>
+<rect x="680" y="90" width="100" height="140" rx="4" fill="#9aa5b1" stroke="#6b7682"/>
+<text x="730.0" y="162" text-anchor="middle" class="gp" style="font-weight:bold;fill:#1f2d3d;font-size:11px">ESP32-WROOM-32</text>
+<text x="730.0" y="180" text-anchor="middle" class="s">antenna end</text>
+<rect x="702.0" y="686" width="56" height="32" rx="3" fill="#b9c2cc" stroke="#6b7682"/>
+<text x="730.0" y="736" text-anchor="middle" class="s">micro-USB (CP2102)</text>
+<rect x="660" y="640" width="24" height="24" rx="3" fill="#ddd" stroke="#888"/><text x="672" y="632" text-anchor="middle" class="gp">EN</text>
+<rect x="776" y="640" width="24" height="24" rx="3" fill="#ddd" stroke="#888"/><text x="788" y="632" text-anchor="middle" class="gp">BOOT</text>
+<rect x="782" y="533" width="12" height="10" fill="#4da3ff" stroke="#9cf"/><text x="776" y="542" text-anchor="end" class="gp">onboard LED</text>
+<rect x="569" y="113" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="120" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="124" class="pin" style="font-weight:normal">EN</text>
+<rect x="569" y="151" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="158" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="162" class="pin" style="font-weight:normal">VP</text>
+<text x="626" y="162" class="gp">GPIO36</text>
+<rect x="569" y="189" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="196" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="200" class="pin" style="font-weight:normal">VN</text>
+<text x="626" y="200" class="gp">GPIO39</text>
+<rect x="569" y="227" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="234" r="4" fill="#2a9d4b" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="238" class="pin" style="font-weight:bold">D34</text>
+<text x="626" y="238" class="gp">GPIO34</text>
+<rect x="569" y="265" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="272" r="4" fill="#f2f2f2" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="276" class="pin" style="font-weight:bold">D35</text>
+<text x="626" y="276" class="gp">GPIO35</text>
+<rect x="569" y="303" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="310" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="314" class="pin" style="font-weight:normal">D32</text>
+<text x="626" y="314" class="gp">GPIO32</text>
+<rect x="569" y="341" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="348" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="352" class="pin" style="font-weight:normal">D33</text>
+<text x="626" y="352" class="gp">GPIO33</text>
+<rect x="569" y="379" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="386" r="4" fill="#7b3fa0" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="390" class="pin" style="font-weight:bold">D25</text>
+<text x="626" y="390" class="gp">GPIO25</text>
+<rect x="569" y="417" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="424" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="428" class="pin" style="font-weight:normal">D26</text>
+<text x="626" y="428" class="gp">GPIO26</text>
+<rect x="569" y="455" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="462" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="466" class="pin" style="font-weight:normal">D27</text>
+<text x="626" y="466" class="gp">GPIO27</text>
+<rect x="569" y="493" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="500" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="504" class="pin" style="font-weight:normal">D14</text>
+<text x="626" y="504" class="gp">GPIO14</text>
+<rect x="569" y="531" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="538" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="542" class="pin" style="font-weight:normal">D12</text>
+<text x="626" y="542" class="gp">GPIO12</text>
+<rect x="569" y="569" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="576" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="580" class="pin" style="font-weight:normal">D13</text>
+<text x="626" y="580" class="gp">GPIO13</text>
+<rect x="569" y="607" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="614" r="4" fill="#e3b505" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="618" class="pin" style="font-weight:bold">GND</text>
+<rect x="569" y="645" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="576" cy="652" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="592" y="656" class="pin" style="font-weight:normal">VIN</text>
+<rect x="877" y="113" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="120" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="124" text-anchor="end" class="pin" style="font-weight:normal">D23</text>
+<text x="834" y="124" text-anchor="end" class="gp">GPIO23</text>
+<rect x="877" y="151" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="158" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="162" text-anchor="end" class="pin" style="font-weight:normal">D22</text>
+<text x="834" y="162" text-anchor="end" class="gp">GPIO22</text>
+<rect x="877" y="189" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="196" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="200" text-anchor="end" class="pin" style="font-weight:normal">TX0</text>
+<text x="834" y="200" text-anchor="end" class="gp">GPIO1</text>
+<rect x="877" y="227" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="234" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="238" text-anchor="end" class="pin" style="font-weight:normal">RX0</text>
+<text x="834" y="238" text-anchor="end" class="gp">GPIO3</text>
+<rect x="877" y="265" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="272" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="276" text-anchor="end" class="pin" style="font-weight:normal">D21</text>
+<text x="834" y="276" text-anchor="end" class="gp">GPIO21</text>
+<rect x="877" y="303" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="310" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="314" text-anchor="end" class="pin" style="font-weight:normal">D19</text>
+<text x="834" y="314" text-anchor="end" class="gp">GPIO19</text>
+<rect x="877" y="341" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="348" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="352" text-anchor="end" class="pin" style="font-weight:normal">D18</text>
+<text x="834" y="352" text-anchor="end" class="gp">GPIO18</text>
+<rect x="877" y="379" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="386" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="390" text-anchor="end" class="pin" style="font-weight:normal">D5</text>
+<text x="834" y="390" text-anchor="end" class="gp">GPIO5</text>
+<rect x="877" y="417" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="424" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="428" text-anchor="end" class="pin" style="font-weight:normal">TX2</text>
+<text x="834" y="428" text-anchor="end" class="gp">GPIO17</text>
+<rect x="877" y="455" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="462" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="466" text-anchor="end" class="pin" style="font-weight:normal">RX2</text>
+<text x="834" y="466" text-anchor="end" class="gp">GPIO16</text>
+<rect x="877" y="493" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="500" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="504" text-anchor="end" class="pin" style="font-weight:normal">D4</text>
+<text x="834" y="504" text-anchor="end" class="gp">GPIO4</text>
+<rect x="877" y="531" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="538" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="542" text-anchor="end" class="pin" style="font-weight:normal">D2</text>
+<text x="834" y="542" text-anchor="end" class="gp">GPIO2</text>
+<rect x="877" y="569" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="576" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="580" text-anchor="end" class="pin" style="font-weight:normal">D15</text>
+<text x="834" y="580" text-anchor="end" class="gp">GPIO15</text>
+<rect x="877" y="607" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="614" r="3" fill="#2b2b2b" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="618" text-anchor="end" class="pin" style="font-weight:normal">GND</text>
+<rect x="877" y="645" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="884" cy="652" r="4" fill="#d7263d" stroke="#222" stroke-width="0.8"/>
+<text x="868" y="656" text-anchor="end" class="pin" style="font-weight:bold">3V3</text>
+<rect x="60" y="236" width="190" height="312" rx="6" fill="#c0392b" stroke="#7b2419" stroke-width="2"/>
+<circle cx="137.0" cy="392" r="50" fill="#2b2b2b" stroke="#111"/><circle cx="137.0" cy="392" r="23" fill="#444"/>
+<text x="155.0" y="262" text-anchor="middle" class="t" style="font-weight:bold;fill:#fff">HW-504 / KY-023</text>
+<text x="155.0" y="278" text-anchor="middle" class="s" style="fill:#f7d4cf">analog thumbstick</text>
+<rect x="236" y="293" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="243" cy="300" r="3" fill="#2b2b2b"/>
+<text x="228" y="304" text-anchor="end" class="pin" style="font-weight:bold">GND</text>
+<rect x="236" y="339" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="243" cy="346" r="3" fill="#2b2b2b"/>
+<text x="228" y="350" text-anchor="end" class="pin" style="font-weight:bold">+5V</text>
+<rect x="236" y="385" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="243" cy="392" r="3" fill="#2b2b2b"/>
+<text x="228" y="396" text-anchor="end" class="pin" style="font-weight:bold">VRx</text>
+<rect x="236" y="431" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="243" cy="438" r="3" fill="#2b2b2b"/>
+<text x="228" y="442" text-anchor="end" class="pin" style="font-weight:bold">VRy</text>
+<rect x="236" y="477" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="243" cy="484" r="3" fill="#2b2b2b"/>
+<text x="228" y="488" text-anchor="end" class="pin" style="font-weight:bold">SW</text>
+<path d="M 576,614 L 300,614 L 300,300 L 243,300" fill="none" stroke="#222" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>
+<path d="M 576,614 L 300,614 L 300,300 L 243,300" fill="none" stroke="#e3b505" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 576,234 L 344,234 L 344,392 L 243,392" fill="none" stroke="#222" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>
+<path d="M 576,234 L 344,234 L 344,392 L 243,392" fill="none" stroke="#2a9d4b" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 576,272 L 366,272 L 366,438 L 243,438" fill="none" stroke="#222" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>
+<path d="M 576,272 L 366,272 L 366,438 L 243,438" fill="none" stroke="#f2f2f2" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 576,386 L 388,386 L 388,484 L 243,484" fill="none" stroke="#222" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>
+<path d="M 576,386 L 388,386 L 388,484 L 243,484" fill="none" stroke="#7b3fa0" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 884,652 L 940,652 L 940,780 L 322,780 L 322,346 L 243,346" fill="none" stroke="#222" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>
+<path d="M 884,652 L 940,652 L 940,780 L 322,780 L 322,346 L 243,346" fill="none" stroke="#d7263d" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="24" y="830" class="t" style="font-weight:bold">Wires (colours as in src/main.cpp)</text>
+<rect x="24" y="844" width="22" height="10" fill="#e3b505" stroke="#222" stroke-width="0.8"/>
+<text x="54" y="854" class="t"><tspan class="mono">GND</tspan> → <tspan class="mono">GND</tspan>  <tspan class="s">left header, 14th pin from the top</tspan></text>
+<rect x="24" y="867" width="22" height="10" fill="#d7263d" stroke="#222" stroke-width="0.8"/>
+<text x="54" y="877" class="t"><tspan class="mono">+5V</tspan> → <tspan class="mono">3V3</tspan>  <tspan class="s">right header, bottom pin. 3.3 V on purpose: the ESP32 ADC must never see more than 3.3 V</tspan></text>
+<rect x="24" y="890" width="22" height="10" fill="#2a9d4b" stroke="#222" stroke-width="0.8"/>
+<text x="54" y="900" class="t"><tspan class="mono">VRx</tspan> → <tspan class="mono">D34 / GPIO34</tspan>  <tspan class="s">ADC1, input-only</tspan></text>
+<rect x="24" y="913" width="22" height="10" fill="#f2f2f2" stroke="#222" stroke-width="0.8"/>
+<text x="54" y="923" class="t"><tspan class="mono">VRy</tspan> → <tspan class="mono">D35 / GPIO35</tspan>  <tspan class="s">ADC1, input-only</tspan></text>
+<rect x="24" y="936" width="22" height="10" fill="#7b3fa0" stroke="#222" stroke-width="0.8"/>
+<text x="54" y="946" class="t"><tspan class="mono">SW</tspan> → <tspan class="mono">D25 / GPIO25</tspan>  <tspan class="s">active low with the internal pull-up; push-in reports as the top side button</tspan></text>
+<text x="24" y="977" class="s">GPIO34–39 are input-only with no pull-ups. ADC2 pins (GPIO 0, 2, 4, 12–15, 25–27) stop reading while Wi-Fi is on, so the stick axes are on ADC1.</text>
+<text x="24" y="995" class="s">GPIO2 drives the onboard LED: slow blink while unpaired, fast flash when pairings are cleared, lit while the stick is deflected.</text>
+</svg>

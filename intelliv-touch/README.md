@@ -34,6 +34,11 @@ Bluetooth, then pair again, or it will keep treating the device as a keyboard.
 DOIT ESP32 DevKit V1 (classic ESP32, CP2102 serial) and an HW-504 / KY-023
 joystick module.
 
+![Wiring: DOIT ESP32 DevKit V1 pinout with the five thumbstick wires](docs/wiring.svg)
+
+The full 30-pin header is drawn so the keypad and side buttons can be
+planned against the free pins ([docs/wiring.svg](docs/wiring.svg)).
+
 | HW-504 | ESP32 | Note |
 |--------|-------|------|
 | GND    | GND   | |
