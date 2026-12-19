@@ -14,6 +14,12 @@
 //   VRx -> GPIO 34    (green)  ADC1
 //   VRy -> GPIO 35    (white)  ADC1
 //   SW  -> GPIO 25    (purple) active low, internal pull-up
+//
+// Hold the stick pressed in while the board powers up (or while pressing
+// EN/reset) to forget every stored Bluetooth pairing. The LED flashes fast
+// for a second to confirm. Do this before pairing with a different host:
+// the ESP32 keeps one bond per host, and a host that has forgotten the
+// controller cannot re-pair while the controller still holds the old keys.
 #include <Arduino.h>
 #include <BLEDevice.h>
 #include <esp_gap_ble_api.h>
@@ -95,6 +101,19 @@ static int8_t axisValue(int raw, int centre, bool inDeadZone) {
   return (int8_t)constrain(out, -127, 127);
 }
 
+// Forget every bonded host. Only valid after BLEDevice::init().
+static void clearBonds() {
+  int n = esp_ble_get_bond_device_num();
+  if (n > 0) {
+    esp_ble_bond_dev_t* list = (esp_ble_bond_dev_t*)malloc(sizeof(esp_ble_bond_dev_t) * n);
+    if (list && esp_ble_get_bond_device_list(&n, list) == ESP_OK)
+      for (int i = 0; i < n; i++) esp_ble_remove_bond_device(list[i].bd_addr);
+    free(list);
+  }
+  Serial.printf("BLE: cleared %d stored pairing(s); ready to pair with a new host\n", n);
+  for (int i = 0; i < 10; i++) { digitalWrite(PIN_LED, i & 1); delay(100); }
+}
+
 void setup() {
   Serial.begin(115200);
   pinMode(PIN_SW, INPUT_PULLUP);
@@ -108,6 +127,7 @@ void setup() {
   Serial.println("Advertising as 'Intelliv-Touch' (appearance Gamepad). Pair from System Settings > Bluetooth.");
   gamepad.begin();
   BLEDevice::setCustomGapHandler(onGapEvent);
+  if (digitalRead(PIN_SW) == LOW) clearBonds();
 }
 
 void loop() {
