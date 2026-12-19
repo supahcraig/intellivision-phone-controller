@@ -489,6 +489,9 @@ def lan_ip():
 
 if __name__ == "__main__":
     if not DRY and not keys.can_post():
+        if keys is _vhid:
+            sys.exit("Cannot reach vhid-bridge on 127.0.0.1:8767; start it first (sudo ./vhid-bridge/vhid-bridge) "
+                     "and wait for 'virtual_hid_keyboard_ready 1', or run with --dry-run.")
         sys.exit("Cannot open /dev/uinput (is this user in the input group?); run with --dry-run to test."
                  if LINUX else "No permission to post key events; run with --dry-run or grant Accessibility.")
     if keys is _vhid and not DRY and hid_latency:
