@@ -113,9 +113,11 @@ Things that bite:
 - Reports X and Y as -127..127 (0 within a 150-count dead zone around the
   centre measured at boot, scaled so full travel reaches the rails). Sends a
   report on any change and at least every 100 ms.
-- Button bits are all 0 for now. `src/main.cpp` has the `BTN_*` bit layout
-  and a marked spot in `loop()` where keypad touch regions will set them.
-  The stick push-in is logged on serial but not reported yet.
+- Pressing the stick in reports Button 13 (the top side action button slot)
+  so there is one fire button to play with until the real side buttons are
+  wired. The other 15 button bits stay 0. `src/main.cpp` has the `BTN_*`
+  bit layout and a marked spot in `loop()` where keypad touch regions will
+  set them.
 - Fixes BLE lag: macOS connects with slave latency 22 (about 330 ms of
   input delay at a 15 ms interval); the firmware asks for latency 0 on every
   connection and macOS accepts.

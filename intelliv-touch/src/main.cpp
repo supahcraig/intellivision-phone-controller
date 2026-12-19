@@ -123,7 +123,7 @@ void loop() {
   }
 
   int x = readAvg(PIN_X), y = readAvg(PIN_Y);
-  bool pressed = digitalRead(PIN_SW) == LOW;   // logged only; not in the report yet
+  bool pressed = digitalRead(PIN_SW) == LOW;
 
   int dx = x - centerX, dy = y - centerY;
   bool inDeadZone = (dx * dx + dy * dy) < (DEADZONE * DEADZONE);
@@ -131,7 +131,9 @@ void loop() {
   int8_t ay = axisValue(y, centerY, inDeadZone);   // ADC Y grows downward = HID +Y
 
   uint16_t buttons = 0;
-  // >>> Keypad / side buttons go here, e.g.  if (touch1) buttons |= BTN_KEY_1;
+  // Stick push-in stands in for the top side button until that button exists.
+  if (pressed) buttons |= BTN_SIDE_TOP;
+  // >>> Keypad / other side buttons go here, e.g.  if (touch1) buttons |= BTN_KEY_1;
 
   gamepad.setState(buttons, ax, ay);
   uint8_t cur[4] = {(uint8_t)(buttons & 0xFF), (uint8_t)(buttons >> 8), (uint8_t)ax, (uint8_t)ay};
