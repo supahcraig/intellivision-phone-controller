@@ -36,8 +36,10 @@ joystick module.
 
 ![Wiring: DOIT ESP32 DevKit V1 pinout with the five thumbstick wires](docs/wiring.svg)
 
-The full 30-pin header is drawn so the keypad and side buttons can be
-planned against the free pins ([docs/wiring.svg](docs/wiring.svg)).
+For planning the keypad and side buttons, [docs/pinout.md](docs/pinout.md)
+lists what every header pin can do (ADC, touch, DAC, SPI, I2C, UART, the
+strapping pins to avoid) and which pins are still free;
+[docs/pinout.svg](docs/pinout.svg) is the same as a diagram.
 
 | HW-504 | ESP32 | Note |
 |--------|-------|------|
