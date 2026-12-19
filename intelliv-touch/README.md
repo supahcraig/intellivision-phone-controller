@@ -1,9 +1,33 @@
 # intelliv-touch: ESP32 thumbstick as a Bluetooth disc
 
 A hardware companion to the phone controller: an HW-504 analog thumbstick on
-an ESP32 that pairs with the Mac as a Bluetooth keyboard and holds the arrow
-keys OpenEmu has bound to the Intellivision disc. No server, no bridge: pair
-it once in System Settings and it types directly into OpenEmu.
+an ESP32 that pairs with the Mac as a Bluetooth **gamepad** (this branch;
+`main` still presents a keyboard). OpenEmu sees X/Y axes and 16 buttons and
+binds them directly in Preferences > Controls. No server, no bridge.
+
+**The HID report descriptor is final-shape on purpose.** OpenEmu stores
+bindings keyed on vendor/product ID plus each HID element's cookie, and
+cookies follow element order in the descriptor. So the descriptor already
+declares everything the finished controller will report, even though only
+the stick is wired today:
+
+| Report ID 1 | Field | Intended use |
+|---|---|---|
+| bits 0-11 | Buttons 1-12 | keypad 1 2 3 4 5 6 7 8 9 Clear 0 Enter |
+| bits 12-14 | Buttons 13-15 | side buttons: top, bottom-left, bottom-right |
+| bit 15 | Button 16 | spare |
+| int8 | X | stick, -127..127, 0 inside the dead zone |
+| int8 | Y | stick, +Y is down |
+
+Vendor/product ID as the Mac reads them: 0xAC05 / 0x0A82, unchanged from
+the keyboard firmware. GAP appearance is Gamepad (0x03C4). The HID service
+has a single Input Report (ID 1); no output, boot or media-key reports.
+The gamepad implementation is the local `lib/BleGamepadMin`, hand-rolled on
+the ESP32 Arduino BLE HID helper so the descriptor bytes are exactly these.
+
+**Switching a Mac from the keyboard firmware:** macOS caches the HID
+descriptor per pairing. Forget "Intelliv-Touch" in System Settings >
+Bluetooth, then pair again, or it will keep treating the device as a keyboard.
 
 ## Hardware
 
@@ -86,17 +110,14 @@ Things that bite:
 ## What the firmware does
 
 - Reads both axes (8-sample average) and the push button at 50 Hz.
-- Decodes 8 directions per axis: the dominant axis presses its arrow key at
-  65% deflection and releases at 57%; the other axis joins for a diagonal
-  only past 78%. These were tuned in OpenEmu so one bump moves one step and
-  a full push moves continuously.
-- Holds the keys over BLE for exactly as long as the stick is deflected.
-  Push-in sends `z`. The key map is the constant block at the top of
-  `src/main.cpp`.
-- Fixes BLE lag: macOS connects with slave latency 22 (about 330 ms of key
-  delay at a 15 ms interval); the firmware asks for latency 0 on every
+- Reports X and Y as -127..127 (0 within a 150-count dead zone around the
+  centre measured at boot, scaled so full travel reaches the rails). Sends a
+  report on any change and at least every 100 ms.
+- Button bits are all 0 for now. `src/main.cpp` has the `BTN_*` bit layout
+  and a marked spot in `loop()` where keypad touch regions will set them.
+  The stick push-in is logged on serial but not reported yet.
+- Fixes BLE lag: macOS connects with slave latency 22 (about 330 ms of
+  input delay at a 15 ms interval); the firmware asks for latency 0 on every
   connection and macOS accepts.
-- Also decodes the full 16-sector disc position and prints it on serial,
-  since OpenEmu only binds four directions today.
 
 The onboard LED blinks slowly while unpaired, and lights while any key is held.
