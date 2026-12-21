@@ -145,8 +145,11 @@ delete its file from `overlays/`.
 The newest piece: an ESP32-S3 with a 3.5" touch panel that shows the game's
 keypad overlay and pairs as a Bluetooth gamepad, with a real thumbstick wired
 in over I2C. `bridge/screen_push.py` tells it which game is running. See
-[intelliv-screen/README.md](intelliv-screen/README.md) and its
-[wiring diagram](intelliv-screen/docs/wiring.svg).
+[intelliv-screen/README.md](intelliv-screen/README.md) for build, pairing and
+troubleshooting, and [intelliv-screen/docs/wiring.md](intelliv-screen/docs/wiring.md)
+for the pin-by-pin tables behind this diagram.
+
+![Wiring: the ES3C35P's 4-pin I2C port feeds a breadboard junction; from there 3V3, GND, SDA and SCL run to the MCP23017 (0x27) and ADS1115 (0x48). The HW-504 thumbstick's VRx/VRy go to ADS A0/A1, its SW to MCP PA0, and three momentary side buttons go to MCP PA1..PA3 with the other leg on the ground bus.](intelliv-screen/docs/wiring.svg)
 
 ## Two players
 
