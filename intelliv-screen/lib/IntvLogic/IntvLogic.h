@@ -38,4 +38,105 @@ inline void mapStick(int8_t rawX, int8_t rawY, StickRotation rot, int8_t& hidX, 
   else { hidX = rawX; hidY = rawY; }
 }
 
+// ---------------------------------------------------------------------------
+// Touch keypad: a 3x4 grid of keys over the overlay card, plus three side
+// button zones in the strip below the card area.
+
+constexpr int SCREEN_W_PX = 320;
+constexpr int SIDE_STRIP_Y_PX = 400;
+
+struct Grid { float cols[4]; float rows[5]; };   // fractions of the card, outer edges 0 and 1
+struct Rect { int x, y, w, h; };                 // where the card is drawn on screen
+struct TouchPointLite { int x, y; };
+
+// Button index for a keypad touch: 0..11 row-major (1 2 3 / 4 5 6 / 7 8 9 /
+// Clear 0 Enter), -1 outside the card. A point exactly on a shared edge
+// belongs to the lower-index cell; the right/bottom outer edges are outside.
+inline int keypadHit(const Grid& g, const Rect& card, int tx, int ty) {
+  if (card.w <= 0 || card.h <= 0) return -1;
+  float fx = (float)(tx - card.x) / card.w, fy = (float)(ty - card.y) / card.h;
+  if (fx < g.cols[0] || fx >= g.cols[3] || fy < g.rows[0] || fy >= g.rows[4]) return -1;
+  int col = fx <= g.cols[1] ? 0 : (fx <= g.cols[2] ? 1 : 2);
+  int row = fy <= g.rows[1] ? 0 : (fy <= g.rows[2] ? 1 : (fy <= g.rows[3] ? 2 : 3));
+  return row * 3 + col;
+}
+
+// Button index 12 (top), 13 (bottom-left), 14 (bottom-right) for the side
+// strip under the card area, -1 elsewhere.
+inline int sideHit(int tx, int ty) {
+  if (ty < SIDE_STRIP_Y_PX || tx < 0 || tx >= SCREEN_W_PX) return -1;
+  return 12 + (tx * 3) / SCREEN_W_PX;
+}
+
+// Per-finger latch: a finger keeps the button it landed on until it lifts,
+// even if it slides. Only one keypad key may be held at a time; side buttons
+// combine freely with it and with each other.
+struct TouchState { int latched[2]; int px[2]; int py[2]; int count; };
+
+inline uint16_t touchButtons(TouchState& st, const Grid& g, const Rect& card, const TouchPointLite* pts, int n) {
+  if (n > 2) n = 2;
+  int cur[2] = {-1, -1};
+  bool have[2] = {false, false};
+  if (n == st.count) {
+    // Same fingers in the same slots: keep every latch (this is how a slide
+    // stays on its first key).
+    for (int i = 0; i < n; i++) { cur[i] = st.latched[i]; have[i] = true; }
+  } else {
+    // A finger came or went: match each current point to the nearest previous
+    // finger (each used once) and inherit that latch.
+    bool used[2] = {false, false};
+    for (int pass = 0; pass < n; pass++) {
+      long best = -1; int bi = -1, bj = -1;
+      for (int i = 0; i < n; i++) {
+        if (have[i]) continue;
+        for (int j = 0; j < st.count; j++) {
+          if (used[j]) continue;
+          long dx = pts[i].x - st.px[j], dy = pts[i].y - st.py[j], d = dx * dx + dy * dy;
+          if (best < 0 || d < best) { best = d; bi = i; bj = j; }
+        }
+      }
+      if (bi < 0) break;
+      cur[bi] = st.latched[bj]; have[bi] = true; used[bj] = true;
+    }
+  }
+  for (int i = 0; i < n; i++) {
+    if (have[i]) continue;
+    int b = keypadHit(g, card, pts[i].x, pts[i].y);
+    if (b < 0) b = sideHit(pts[i].x, pts[i].y);
+    cur[i] = b;
+  }
+  // One keypad key at a time: a second keypad finger is ignored.
+  if (n == 2 && cur[0] >= 0 && cur[0] < 12 && cur[1] >= 0 && cur[1] < 12) cur[1] = -1;
+  for (int i = 0; i < 2; i++) {
+    st.latched[i] = i < n ? cur[i] : -1;
+    st.px[i] = i < n ? pts[i].x : 0;
+    st.py[i] = i < n ? pts[i].y : 0;
+  }
+  st.count = n;
+  uint16_t bits = 0;
+  for (int i = 0; i < n; i++) if (cur[i] >= 0) bits |= (uint16_t)(1u << cur[i]);
+  return bits;
+}
+
+// The ST77922 touch block only flags a new report every ~50 ms. A poll with
+// nothing new means "no change", not "no fingers": keep the last count until
+// a fresh report says otherwise, or until the controller has been silent for
+// timeoutMs (a lifted finger that never produced a final empty report).
+struct TouchHold { uint8_t n; uint32_t lastFresh; };
+
+inline uint8_t holdTouches(TouchHold& h, bool fresh, uint8_t n, uint32_t now, uint32_t timeoutMs) {
+  if (fresh) { h.n = n; h.lastFresh = now; return n; }
+  if (h.n && now - h.lastFresh > timeoutMs) h.n = 0;
+  return h.n;
+}
+
+// Switch debounce: the raw level must hold for windowMs before it is believed.
+struct Debounce { bool stable; bool raw; uint32_t since; };
+
+inline bool debounce(Debounce& d, bool raw, uint32_t now, uint32_t windowMs) {
+  if (raw != d.raw) { d.raw = raw; d.since = now; }
+  else if (raw != d.stable && now - d.since > windowMs) d.stable = raw;
+  return d.stable;
+}
+
 }  // namespace intv

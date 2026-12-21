@@ -2,7 +2,8 @@
 //
 // Presents the same BLE HID gamepad as intelliv-touch (name, VID/PID, report
 // layout), so OpenEmu and the RetroPie hook need no changes. This stage:
-// thumbstick disc + push-in as the top side button; touch still only draws.
+// thumbstick disc + push-in as the top side button; the overlay card is a
+// 3x4 touch keypad and the strip under it holds the three side buttons.
 //
 // Hold the stick pressed in (or a finger on the screen) while powering on to
 // forget every stored pairing and pair with a new host.
@@ -15,10 +16,15 @@
 #include <Mcp23017Min.h>
 #include <IntvLogic.h>
 #include <BleGamepadMin.h>
+#include <LittleFS.h>
+#include "overlays.h"
+#include "screen.h"
 #include <esp_gap_ble_api.h>
 #include <esp_gatts_api.h>
 
 static const uint32_t KEEPALIVE_MS = 1000;
+static const uint32_t TOUCH_HOLD_MS = 150;   // controller silent this long with a finger down = lifted
+static const uint32_t SW_DEBOUNCE_MS = 20;
 static const uint32_t POLL_MS = 2;
 
 enum : uint16_t {
@@ -34,6 +40,10 @@ static St77922Touch touch;
 static Ads1115Min ads;
 static Mcp23017Min mcp;
 static BleGamepadMin gamepad("Intelliv-Touch", "DIY", 100);
+static Screen screen;
+static std::vector<Overlay> overlays;
+static intv::TouchState touchState{};
+static uint16_t lastTouchBits = 0;
 static bool haveMcp = false, haveAds = false;
 static int centreX = intv::ADS_FULL_SCALE_3V3 / 2, centreY = intv::ADS_FULL_SCALE_3V3 / 2;
 
@@ -98,13 +108,25 @@ static int readAvg(uint8_t ch) {
 
 static bool stickPressed() { return haveMcp && !(mcp.readA() & 0x01); }
 
+// The MCP23017 forgets its pull-ups if it browns out; a floating PA0 then
+// reads as a flapping stick button. Re-assert the register when it drifts.
+static void checkMcpConfig(uint32_t now) {
+  static uint32_t last = 0;
+  if (!haveMcp || now - last < 500) return;
+  last = now;
+  if (mcp.readPullupsA() != 0xFF) { mcp.setPullupsA(0xFF); Serial.println("MCP: pull-ups re-applied"); }
+}
+
 void setup() {
   Serial.begin(115200);
   delay(1000);
   setLed(0, 0, 0);
   lcd.begin();
   lcd.setBacklight(100);
-  lcd.fillRect(0, 0, SCREEN_W, SCREEN_H, 0x2104);
+  screen.begin(lcd);
+  if (!LittleFS.begin(false)) Serial.println("LittleFS: mount failed (run: pio run -t uploadfs)");
+  loadOverlayIndex(overlays);
+  screen.show(overlays.empty() ? nullptr : &overlays[0]);   // first card until the host picks one
 
   Wire.begin(PIN_TOUCH_SDA, PIN_TOUCH_SCL, I2C_FREQ_HZ);
   touch.begin(Wire, PIN_TOUCH_RST, PIN_TOUCH_INT);
@@ -161,23 +183,41 @@ void loop() {
   int8_t rawAy = intv::axisValue(y, centreY, intv::ADS_FULL_SCALE_3V3, dead);
   int8_t ax, ay;
   intv::mapStick(rawAx, rawAy, STICK_ROTATION, ax, ay);
-  bool pressed = stickPressed();
+  static intv::Debounce swDebounce{};
+  uint32_t now = millis();
+  checkMcpConfig(now);
+  bool pressed = intv::debounce(swDebounce, stickPressed(), now, SW_DEBOUNCE_MS);
 
-  // Touch (drawing only, until the keypad lands)
-  TouchPoint pts[2];
-  uint8_t n = touch.read(pts, 2);
-  for (uint8_t i = 0; i < n; i++) lcd.fillRect(pts[i].x & ~3, pts[i].y, 4, 4, 0xFFFF);
+  // Touch keypad and side buttons. Positions persist across polls with no
+  // new report; holdTouches decides whether the fingers are still there.
+  static TouchPoint pts[2];
+  static intv::TouchHold hold{};
+  int fresh = touch.read(pts, 2);
+  uint8_t n = intv::holdTouches(hold, fresh >= 0, fresh > 0 ? (uint8_t)fresh : 0, now, TOUCH_HOLD_MS);
+  intv::TouchPointLite lite[2];
+  for (uint8_t i = 0; i < n; i++) lite[i] = {pts[i].x, pts[i].y};
+  uint16_t touchBits = intv::touchButtons(touchState, screen.grid(), screen.cardRect(), lite, n);
 
-  uint16_t buttons = 0;
-  if (pressed) buttons |= BTN_SIDE_TOP;   // stick push-in stands in for the top side button
+  uint16_t buttons = touchBits;
+  if (pressed) buttons |= BTN_SIDE_TOP;   // stick push-in doubles as the top side button
 
   gamepad.setState(buttons, ax, ay);
   uint8_t cur[4] = {(uint8_t)(buttons & 0xFF), (uint8_t)(buttons >> 8), (uint8_t)ax, (uint8_t)ay};
-  uint32_t now = millis();
   if (connected && (memcmp(cur, lastReport, 4) != 0 || now - lastSend >= KEEPALIVE_MS)) {
+    if (cur[0] != lastReport[0] || cur[1] != lastReport[1])
+      Serial.printf("[%6lu ms] report buttons=0x%04X (touch n=%d at %d,%d)\n", now, buttons, n, n ? pts[0].x : -1, n ? pts[0].y : -1);
     gamepad.sendReport();
     memcpy(lastReport, cur, 4);
     lastSend = now;
+  }
+
+  // Highlight after the report has gone out, never before.
+  if (touchBits != lastTouchBits) {
+    for (int b = 0; b < 15; b++) {
+      bool was = lastTouchBits & (1u << b), is = touchBits & (1u << b);
+      if (was != is) screen.highlight(b, is);
+    }
+    lastTouchBits = touchBits;
   }
 
   // LED: slow blue pulse while advertising, dim green when connected.

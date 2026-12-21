@@ -21,5 +21,6 @@ bool Mcp23017Min::begin(TwoWire& w, uint8_t addr) {
 }
 void Mcp23017Min::setPullupsA(uint8_t mask) { writeReg(GPPUA, mask); }
 void Mcp23017Min::setPullupsB(uint8_t mask) { writeReg(GPPUB, mask); }
+uint8_t Mcp23017Min::readPullupsA() { return readReg(GPPUA); }
 uint8_t Mcp23017Min::readA() { return readReg(GPIOA); }
 uint8_t Mcp23017Min::readB() { return readReg(GPIOB); }

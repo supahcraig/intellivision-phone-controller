@@ -29,16 +29,16 @@ void St77922Touch::begin(TwoWire& w, int pinRst, int irq) {
   if (readReg(REG_MAX_TOUCHES, &n, 1) && n > 0) maxTouches = n > MAX_TOUCHES ? MAX_TOUCHES : n;
 }
 
-uint8_t St77922Touch::read(TouchPoint* out, uint8_t max) {
+int St77922Touch::read(TouchPoint* out, uint8_t max) {
   if (!maxTouches || !max) return 0;
   uint32_t now = millis();
-  if (pinInt >= 0 && digitalRead(pinInt) == HIGH && now - lastPoll < 8) return 0;
+  if (pinInt >= 0 && digitalRead(pinInt) == HIGH && now - lastPoll < 8) return -1;
   lastPoll = now;
 
   uint8_t info = 0;
-  if (!readReg(REG_INFO, &info, 1) || !(info & INFO_WITH_COORD)) return 0;
+  if (!readReg(REG_INFO, &info, 1) || !(info & INFO_WITH_COORD)) return -1;
   uint8_t r[MAX_TOUCHES * RECORD];
-  if (!readReg(REG_REPORT, r, (size_t)maxTouches * RECORD)) return 0;   // always the full block
+  if (!readReg(REG_REPORT, r, (size_t)maxTouches * RECORD)) return -1;   // always the full block
   uint8_t n = 0;
   for (uint8_t i = 0; i < maxTouches && n < max; i++) {
     const uint8_t* p = r + i * RECORD;

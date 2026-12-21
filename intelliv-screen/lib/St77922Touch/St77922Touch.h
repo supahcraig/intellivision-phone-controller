@@ -24,8 +24,10 @@ public:
 
   // Pulses RST (low 20 ms, high, wait 200 ms) and reads the max-touch count.
   void begin(TwoWire& w, int pinRst, int pinInt);
-  // Fills out[] with up to max valid points; returns how many.
-  uint8_t read(TouchPoint* out, uint8_t max);
+  // Fills out[] with up to max valid points and returns how many, or -1 when
+  // the controller has no new report this poll (it flags one roughly every
+  // 50 ms while a finger is down; -1 is "no change", NOT "no fingers").
+  int read(TouchPoint* out, uint8_t max);
   bool present() const { return maxTouches > 0; }
 
 private:

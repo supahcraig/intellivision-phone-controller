@@ -13,11 +13,17 @@ server.py). Run with the PlatformIO venv's python, which has Pillow.
 import argparse, json, os, re, sys, urllib.request
 
 CARD_BOX = (320, 400)   # the keypad area on the 320x480 screen
+SIDE_SIZE = (320, 80)   # the side-button strip under it
+KEYPAD_DEFAULT_SIZE = (272, 400)
 JPEG_QUALITY = 85
+KEY_LABELS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "CLEAR", "0", "ENTER"]
+
+
+SLUG_MAX = 32 - len("-side.jpg")   # LittleFS file names are at most 32 characters
 
 
 def slug(title):
-    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:SLUG_MAX].rstrip("-")
 
 
 def crop_box(grid, size):
@@ -52,6 +58,58 @@ def grid_fractions(grid, box):
         return {"cols": [(c - c0) / (c1 - c0) for c in cols], "rows": [(r - r0) / (r1 - r0) for r in rows]}
     l, t, r, b = box
     return {"cols": [(c - l) / (r - l) for c in cols], "rows": [(y - t) / (b - t) for y in rows]}
+
+
+def _font(size):
+    from PIL import ImageFont
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:            # very old Pillow: fixed-size bitmap font
+        return ImageFont.load_default()
+
+
+def _text_fit(draw, text, box_w, max_size, min_size=10):
+    """Largest font size (<= max_size) at which text fits in box_w pixels."""
+    size = max_size
+    while size > min_size:
+        f = _font(size)
+        if draw.textlength(text, font=f) <= box_w:
+            return f
+        size -= 2
+    return _font(min_size)
+
+
+def render_side(labels):
+    """320x80 strip with three zones: top, bottom-left, bottom-right side buttons."""
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", SIDE_SIZE, (24, 24, 28))
+    d = ImageDraw.Draw(img)
+    names = [labels.get("top") or "TOP", labels.get("bl") or "LEFT", labels.get("br") or "RIGHT"]
+    zone = SIDE_SIZE[0] // 3
+    for i, name in enumerate(names):
+        x0 = i * zone
+        d.rounded_rectangle([x0 + 4, 6, x0 + zone - 5, SIDE_SIZE[1] - 7], radius=8, outline=(120, 120, 130), width=2)
+        f = _text_fit(d, name, zone - 16, 22)
+        tw = d.textlength(name, font=f)
+        d.text((x0 + (zone - tw) / 2, SIDE_SIZE[1] / 2), name, fill=(235, 235, 235), font=f, anchor="lm")
+    return img
+
+
+def render_fallback_keypad():
+    """Plain 3x4 keypad used when no overlay matches the running game."""
+    from PIL import Image, ImageDraw
+    w, h = KEYPAD_DEFAULT_SIZE
+    img = Image.new("RGB", (w, h), (30, 30, 34))
+    d = ImageDraw.Draw(img)
+    cw, ch = w / 3, h / 4
+    for i, label in enumerate(KEY_LABELS):
+        r, c = divmod(i, 3)
+        x0, y0 = c * cw, r * ch
+        d.rounded_rectangle([x0 + 5, y0 + 5, x0 + cw - 6, y0 + ch - 6], radius=10, fill=(60, 60, 68), outline=(150, 150, 160), width=2)
+        f = _text_fit(d, label, cw - 20, 44 if len(label) == 1 else 22)
+        tw = d.textlength(label, font=f)
+        d.text((x0 + (cw - tw) / 2, y0 + ch / 2), label, fill=(240, 240, 240), font=f, anchor="lm")
+    return img
 
 
 def _default_fetch(url, dest):
@@ -94,14 +152,22 @@ def build(db, images_dir, out_dir, fetch=_default_fetch):
         card = card.resize((w, h), Image.LANCZOS)
         fname = slug(titles[0]) + ".jpg"
         card.save(os.path.join(out_dir, fname), "JPEG", quality=JPEG_QUALITY, optimize=True, progressive=False)
+        side = g.get("side") or None
+        side_file = None
+        if side:
+            side_file = slug(titles[0]) + "-side.jpg"
+            render_side(side).save(os.path.join(out_dir, side_file), "JPEG", quality=JPEG_QUALITY, progressive=False)
         games.append({
             "titles": titles,
             "file": fname,
             "w": w, "h": h,
             "grid": grid_fractions(grid, box),
-            "side": g.get("side") or None,
+            "side": side,
+            "side_file": side_file,
             "labels": g.get("labels") or [],
         })
+    render_fallback_keypad().save(os.path.join(out_dir, "keypad-default.jpg"), "JPEG", quality=JPEG_QUALITY, progressive=False)
+    render_side({}).save(os.path.join(out_dir, "side-default.jpg"), "JPEG", quality=JPEG_QUALITY, progressive=False)
     with open(os.path.join(out_dir, "index.json"), "w") as f:
         json.dump({"games": games}, f, indent=1)
     return games

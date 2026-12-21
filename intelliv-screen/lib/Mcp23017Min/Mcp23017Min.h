@@ -8,6 +8,7 @@ public:
   bool begin(TwoWire& w, uint8_t addr);     // false if the chip does not answer
   void setPullupsA(uint8_t mask);
   void setPullupsB(uint8_t mask);
+  uint8_t readPullupsA();                   // GPPUA as the chip holds it (0xFF on bus error)
   uint8_t readA();                          // GPIOA, bit n = PAn (1 = high)
   uint8_t readB();
 

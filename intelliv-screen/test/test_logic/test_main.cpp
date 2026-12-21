@@ -19,6 +19,56 @@ void test_stick_rotation_up_is_minus_y() { int8_t hx, hy; intv::mapStick(127, 0,
 void test_stick_rotation_right_is_plus_x() { int8_t hx, hy; intv::mapStick(0, 127, intv::STICK_ROT_90, hx, hy); TEST_ASSERT_EQUAL_INT8(127, hx); TEST_ASSERT_EQUAL_INT8(0, hy); }
 void test_stick_rotation_none()          { int8_t hx, hy; intv::mapStick(50, -60, intv::STICK_ROT_0, hx, hy); TEST_ASSERT_EQUAL_INT8(50, hx); TEST_ASSERT_EQUAL_INT8(-60, hy); }
 
+// --- keypad hit grid and touch latching (Task 6) ---
+static const intv::Grid G = {{0.f, .333f, .667f, 1.f}, {0.f, .25f, .5f, .75f, 1.f}};
+static const intv::Rect CARD = {26, 0, 268, 400};
+void test_hit_key1_topleft()        { TEST_ASSERT_EQUAL(0, intv::keypadHit(G, CARD, 30, 5)); }
+void test_hit_key5_centre()         { TEST_ASSERT_EQUAL(4, intv::keypadHit(G, CARD, 160, 150)); }
+void test_hit_enter_bottomright()   { TEST_ASSERT_EQUAL(11, intv::keypadHit(G, CARD, 290, 395)); }
+void test_hit_outside_card()        { TEST_ASSERT_EQUAL(-1, intv::keypadHit(G, CARD, 5, 100)); TEST_ASSERT_EQUAL(-1, intv::keypadHit(G, CARD, 160, 400)); }
+void test_hit_on_edge_single_key()  { int x = CARD.x + (int)(.333f * CARD.w); TEST_ASSERT_EQUAL(0, intv::keypadHit(G, CARD, x, 5)); }
+void test_side_zones()              { TEST_ASSERT_EQUAL(12, intv::sideHit(10, 450)); TEST_ASSERT_EQUAL(13, intv::sideHit(160, 450)); TEST_ASSERT_EQUAL(14, intv::sideHit(310, 450)); TEST_ASSERT_EQUAL(-1, intv::sideHit(160, 399)); }
+void test_slide_keeps_first_key()   { intv::TouchState s{}; intv::TouchPointLite p{30, 5};
+  TEST_ASSERT_EQUAL_HEX16(1u << 0, intv::touchButtons(s, G, CARD, &p, 1));
+  p = {200, 5}; TEST_ASSERT_EQUAL_HEX16(1u << 0, intv::touchButtons(s, G, CARD, &p, 1));
+  TEST_ASSERT_EQUAL_HEX16(0, intv::touchButtons(s, G, CARD, &p, 0)); }
+void test_second_keypad_finger_ignored() { intv::TouchState s{}; intv::TouchPointLite p[2] = {{30, 5}, {200, 5}};
+  TEST_ASSERT_EQUAL_HEX16(1u << 0, intv::touchButtons(s, G, CARD, p, 2)); }
+void test_key_plus_side_button()    { intv::TouchState s{}; intv::TouchPointLite p[2] = {{30, 5}, {160, 450}};
+  TEST_ASSERT_EQUAL_HEX16((1u << 0) | (1u << 13), intv::touchButtons(s, G, CARD, p, 2)); }
+void test_lift_one_of_two()         { intv::TouchState s{}; intv::TouchPointLite p[2] = {{30, 5}, {160, 450}};
+  intv::touchButtons(s, G, CARD, p, 2);
+  intv::TouchPointLite q{160, 450};
+  TEST_ASSERT_EQUAL_HEX16(1u << 13, intv::touchButtons(s, G, CARD, &q, 1)); }
+void test_touch_in_gutter_is_nothing() { intv::TouchState s{}; intv::TouchPointLite p{5, 100};
+  TEST_ASSERT_EQUAL_HEX16(0, intv::touchButtons(s, G, CARD, &p, 1)); }
+
+// Touch hold: between controller reports (~50 ms apart) the driver has
+// nothing new; that must read as "still touching", not as a release.
+void test_hold_keeps_touch_between_reports() { intv::TouchHold h{};
+  TEST_ASSERT_EQUAL(1, intv::holdTouches(h, true, 1, 1000, 150));
+  TEST_ASSERT_EQUAL(1, intv::holdTouches(h, false, 0, 1020, 150));
+  TEST_ASSERT_EQUAL(1, intv::holdTouches(h, false, 0, 1100, 150)); }
+void test_hold_fresh_zero_is_release()   { intv::TouchHold h{};
+  intv::holdTouches(h, true, 1, 1000, 150);
+  TEST_ASSERT_EQUAL(0, intv::holdTouches(h, true, 0, 1020, 150)); }
+void test_hold_times_out_without_report() { intv::TouchHold h{};
+  intv::holdTouches(h, true, 2, 1000, 150);
+  TEST_ASSERT_EQUAL(2, intv::holdTouches(h, false, 0, 1149, 150));
+  TEST_ASSERT_EQUAL(0, intv::holdTouches(h, false, 0, 1151, 150)); }
+// Switch debounce: a level must hold for the window before it is believed.
+void test_debounce_ignores_glitch()      { intv::Debounce d{};
+  TEST_ASSERT_FALSE(intv::debounce(d, false, 0, 20));
+  TEST_ASSERT_FALSE(intv::debounce(d, true, 5, 20));
+  TEST_ASSERT_FALSE(intv::debounce(d, false, 10, 20));
+  TEST_ASSERT_FALSE(intv::debounce(d, true, 15, 20)); }
+void test_debounce_accepts_stable()      { intv::Debounce d{};
+  TEST_ASSERT_FALSE(intv::debounce(d, true, 0, 20));
+  TEST_ASSERT_FALSE(intv::debounce(d, true, 19, 20));
+  TEST_ASSERT_TRUE(intv::debounce(d, true, 21, 20));
+  TEST_ASSERT_TRUE(intv::debounce(d, false, 25, 20));
+  TEST_ASSERT_FALSE(intv::debounce(d, false, 46, 20)); }
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_axis_centre_is_zero);
@@ -30,5 +80,21 @@ int main(int, char**) {
   RUN_TEST(test_stick_rotation_up_is_minus_y);
   RUN_TEST(test_stick_rotation_right_is_plus_x);
   RUN_TEST(test_stick_rotation_none);
+  RUN_TEST(test_hit_key1_topleft);
+  RUN_TEST(test_hit_key5_centre);
+  RUN_TEST(test_hit_enter_bottomright);
+  RUN_TEST(test_hit_outside_card);
+  RUN_TEST(test_hit_on_edge_single_key);
+  RUN_TEST(test_side_zones);
+  RUN_TEST(test_slide_keeps_first_key);
+  RUN_TEST(test_second_keypad_finger_ignored);
+  RUN_TEST(test_key_plus_side_button);
+  RUN_TEST(test_lift_one_of_two);
+  RUN_TEST(test_touch_in_gutter_is_nothing);
+  RUN_TEST(test_hold_keeps_touch_between_reports);
+  RUN_TEST(test_hold_fresh_zero_is_release);
+  RUN_TEST(test_hold_times_out_without_report);
+  RUN_TEST(test_debounce_ignores_glitch);
+  RUN_TEST(test_debounce_accepts_stable);
   return UNITY_END();
 }

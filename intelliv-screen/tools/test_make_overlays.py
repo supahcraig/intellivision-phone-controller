@@ -15,6 +15,12 @@ class Helpers(unittest.TestCase):
         self.assertEqual(mo.slug("TRON - Deadly Discs"), "tron-deadly-discs")
         self.assertEqual(mo.slug("  B-17 Bomber! "), "b-17-bomber")
 
+    def test_slug_fits_littlefs_name_limit(self):
+        # LittleFS names are at most 32 chars; the longest file is "<slug>-side.jpg" (+9).
+        s = mo.slug("Advanced Dungeons & Dragons: Treasure of Tarmin")
+        self.assertLessEqual(len(s) + len("-side.jpg"), 32)
+        self.assertFalse(s.endswith("-"))
+
     def test_crop_box_pixels(self):
         self.assertEqual(mo.crop_box(GRID_PX, (338, 538)), (44, 136, 291, 494))
 
@@ -80,6 +86,24 @@ class Build(unittest.TestCase):
         self.assertEqual(calls, ["https://x/utop-910.jpg"])
         self.assertTrue(os.path.exists(os.path.join(self.images, "utop-910.jpg")))
         self.assertEqual(games[0]["file"], "utopia.jpg")
+
+    def test_build_renders_side_strip_per_game(self):
+        db = {"default_grid": GRID_FR, "games": [
+            {"titles": ["Bomb Squad"], "image": "overlays/bomb-900.jpg",
+             "side": {"top": "Circuit / Speed Up", "bl": "Work Tool", "br": "Drop"}}]}
+        games = mo.build(db, self.images, self.out, fetch=None)
+        self.assertEqual(games[0]["side_file"], "bomb-squad-side.jpg")
+        img = Image.open(os.path.join(self.out, "bomb-squad-side.jpg"))
+        self.assertEqual((img.format, img.size), ("JPEG", (320, 80)))
+
+    def test_build_renders_defaults(self):
+        db = {"default_grid": GRID_FR, "games": [{"titles": ["Night Stalker"], "image": "overlays/bomb-900.jpg"}]}
+        games = mo.build(db, self.images, self.out, fetch=None)
+        self.assertIsNone(games[0]["side_file"])
+        kp = Image.open(os.path.join(self.out, "keypad-default.jpg"))
+        self.assertEqual((kp.format, kp.size), ("JPEG", (272, 400)))
+        sd = Image.open(os.path.join(self.out, "side-default.jpg"))
+        self.assertEqual((sd.format, sd.size), ("JPEG", (320, 80)))
 
     def test_build_skips_game_without_image(self):
         db = {"default_grid": GRID_FR, "games": [{"titles": ["Ghost"]}]}
