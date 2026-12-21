@@ -67,6 +67,13 @@ External, on the touch I2C bus through a breadboard junction off the board's
 | ADS1115 | 0x48 (ADDR to GND) | VDD 3V3, stick VRx on A0, VRy on A1, ALRT unused |
 | HW-504 thumbstick | | fed from 3V3 (not 5 V), GND, VRx, VRy, SW |
 
+All of this was verified with an I2C scanner sketch running on the ES3C35P
+itself (not the DevKitC-1): on SDA 38 / SCL 39 at 400 kHz it found the
+on-board codec (0x18), the MCP23017 (0x27) and the ADS1115 (0x48) on the one
+bus, read the stick sweeping 0 to 3.3 V on A0/A1 and the push switch on PA0.
+The board's I2C port supplies 3.3 V (measured on the breadboard rail), so no
+level shifting is needed.
+
 Touch controller: did **not** answer at 0x55 or 0x38 while GPIO 48 was left
 floating. Vendor pages disagree on its address; the builder must drive GPIO
 48 high, rescan, and implement whichever chip answers (0x38 is FT6x36-style,
@@ -173,9 +180,13 @@ builder decides whether both or either).
 One additional GATT service, a 128-bit custom UUID, with one characteristic:
 
 - **Game** (write, also readable; UTF-8 string ≤ 64 bytes): the game title as
-  `server.py`'s `current_game()` returns it. On write, the firmware matches
-  it against every game's `titles` (case-insensitive, same normalisation the
-  server uses), decodes that card, and redraws. An empty string or no match
+  `server.py`'s `current_game()` returns it (the raw OpenEmu window title on
+  the Mac; the ROM title with bracketed tags stripped on the Pi). On write,
+  the firmware matches it against every game's `titles` with the rule the
+  phone page uses in `index.html`: lowercase, collapse runs of
+  non-alphanumerics, then bidirectional substring match with the longest
+  matching alias winning. This lives in firmware (not the bridge) because the
+  picker will need it too. Then it decodes that card and redraws. An empty string or no match
   shows the fallback keypad. The current title persists across power cycles
   (NVS) so the last card comes back at boot.
 
