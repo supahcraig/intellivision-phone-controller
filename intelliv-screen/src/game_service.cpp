@@ -4,6 +4,7 @@
 
 static const char* NVS_NS = "screen";
 static const char* NVS_KEY = "game";
+static const char* NVS_DIRTY = "applying";
 
 class GameService::Cb : public BLECharacteristicCallbacks {
 public:
@@ -16,8 +17,14 @@ private:
 void GameService::begin(BLEServer* server, std::function<void(const String&)> onGame) {
   cb = onGame;
   Preferences prefs;
-  prefs.begin(NVS_NS, true);
+  prefs.begin(NVS_NS, false);
   title = prefs.getString(NVS_KEY, "");
+  if (prefs.getBool(NVS_DIRTY, false)) {
+    Serial.printf("game: '%s' was being applied when the firmware last reset; dropping it\n", title.c_str());
+    title = "";
+    prefs.remove(NVS_KEY);
+    prefs.putBool(NVS_DIRTY, false);
+  }
   prefs.end();
 
   BLEService* svc = server->createService(SERVICE_UUID);
@@ -29,6 +36,13 @@ void GameService::begin(BLEServer* server, std::function<void(const String&)> on
   svc->start();
   Serial.printf("game: service up, char handle %u, stored title '%s'\n", ch->getHandle(), title.c_str());
   if (cb) cb(title);
+}
+
+void GameService::markApplying(bool on) {
+  Preferences prefs;
+  prefs.begin(NVS_NS, false);
+  prefs.putBool(NVS_DIRTY, on);
+  prefs.end();
 }
 
 void GameService::onWrite(const String& v) {

@@ -41,6 +41,16 @@ bool Screen::drawJpeg(const char* path, int x, int y, uint16_t* dst, int fbW, in
   bool ok = false;
   if (jpeg.openRAM(buf, (int)n, onDraw)) {
     jpeg.setPixelType(RGB565_BIG_ENDIAN);
+    // JPEGDEC 1.8.5 hands the draw callback as many MCUs as fit its 2048-px
+    // buffer (8 per group for the 4:2:0 cards the asset tool writes) and
+    // corrupts itself when the last group of a row is a single MCU (bench:
+    // 260/264/268-px cards crash, 256 and 272+ work). Shrink the group so the
+    // row's remainder is never exactly one MCU.
+    int sub = jpeg.getSubSample();
+    int mcuW = (sub == 0x22 || sub == 0x21) ? 16 : 8, mcuH = (sub == 0x22) ? 16 : 8;
+    int w = jpeg.getWidth(), cx = (w + mcuW - 1) / mcuW, k = 2048 / (mcuW * mcuH);
+    while (k > 1 && cx > k && cx % k == 1) k--;
+    jpeg.setMaxOutputSize(k);
     jpeg.setUserPointer(&ctx);
     ok = jpeg.decode(x, y, 0) != 0;
     jpeg.close();

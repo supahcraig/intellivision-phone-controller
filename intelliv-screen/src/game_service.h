@@ -16,6 +16,9 @@ public:
   // onGame, then reports every later write. onGame runs in the BLE task.
   void begin(BLEServer* server, std::function<void(const String&)> onGame);
   String current() const { return title; }
+  // Bracket the card switch: if the firmware resets while a title is being
+  // applied, the next boot drops that title instead of crashing forever.
+  void markApplying(bool on);
 
 private:
   class Cb;

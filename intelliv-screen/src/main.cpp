@@ -51,7 +51,9 @@ static void applyGame(const String& t) {
   int m = intv::matchTitle(t.c_str(), (int)overlays.size(), [](int i, int j) -> const char* {
     return j < (int)overlays[i].titles.size() ? overlays[i].titles[j].c_str() : nullptr; });
   Serial.printf("game: '%s' -> %s\n", t.c_str(), m >= 0 ? overlays[m].titles[0].c_str() : "fallback keypad");
+  gameService.markApplying(true);
   screen.show(m >= 0 ? &overlays[m] : nullptr);
+  gameService.markApplying(false);
 }
 static intv::TouchState touchState{};
 static uint16_t lastTouchBits = 0;
@@ -178,6 +180,13 @@ void loop() {
     int ch = Serial.read();
     if (ch == 'c') clearBonds();
     else if (ch == 'r') ESP.restart();
+    else if (ch == 'j') {   // bench: decode every card in turn
+      for (size_t i = 0; i < overlays.size(); i++) {
+        Serial.printf("card %u %s: ", (unsigned)i, overlays[i].file.c_str()); Serial.flush();
+        uint32_t t0 = millis(); screen.show(&overlays[i]); Serial.printf("ok %lu ms\n", millis() - t0); delay(300);
+      }
+      screen.show(nullptr); Serial.println("card fallback: ok");
+    }
   }
 
   if (gamePending) { gamePending = false; if (pendingGame.length()) applyGame(pendingGame); }
