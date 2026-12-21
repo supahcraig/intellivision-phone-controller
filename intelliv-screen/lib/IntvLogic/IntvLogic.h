@@ -105,8 +105,10 @@ inline uint16_t touchButtons(TouchState& st, const Grid& g, const Rect& card, co
     if (b < 0) b = sideHit(pts[i].x, pts[i].y);
     cur[i] = b;
   }
-  // One keypad key at a time: a second keypad finger is ignored.
-  if (n == 2 && cur[0] >= 0 && cur[0] < 12 && cur[1] >= 0 && cur[1] < 12) cur[1] = -1;
+  // One keypad key at a time: the finger that arrived second is ignored. The
+  // controller may list the new finger first, so "second" means the slot that
+  // did not inherit a latch (both new: keep slot 0).
+  if (n == 2 && cur[0] >= 0 && cur[0] < 12 && cur[1] >= 0 && cur[1] < 12) cur[(have[1] && !have[0]) ? 0 : 1] = -1;
   for (int i = 0; i < 2; i++) {
     st.latched[i] = i < n ? cur[i] : -1;
     st.px[i] = i < n ? pts[i].x : 0;
@@ -195,6 +197,26 @@ inline uint16_t sideButtonsFromPortA(uint8_t portA) {
   if (!(portA & 0x04)) bits |= 1u << 13;
   if (!(portA & 0x08)) bits |= 1u << 14;
   return bits;
+}
+
+// Single-slot handoff of a title from the BLE task to loop(). The caller wraps
+// post/take in whatever mutual exclusion the platform needs (a critical
+// section on the ESP32); the struct itself is plain data, so it is testable.
+struct TitleMailbox { static constexpr int CAP = 128; char text[CAP]; bool full; };
+
+inline void mailboxPost(TitleMailbox& m, const char* title) {
+  int i = 0;
+  for (; title[i] && i < TitleMailbox::CAP - 1; i++) m.text[i] = title[i];
+  m.text[i] = 0;
+  m.full = true;
+}
+
+// Copies the newest posted title into out (CAP bytes) and empties the slot.
+inline bool mailboxTake(TitleMailbox& m, char* out) {
+  if (!m.full) return false;
+  for (int i = 0; i < TitleMailbox::CAP; i++) { out[i] = m.text[i]; if (!m.text[i]) break; }
+  m.full = false;
+  return true;
 }
 
 }  // namespace intv

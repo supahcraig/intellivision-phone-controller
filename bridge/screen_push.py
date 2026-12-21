@@ -17,7 +17,8 @@ Transports:
     macOS also keeps a stale GATT cache once a bonded device grows its table
     and may list the Game characteristic under the Battery service, so the
     characteristic is looked up by UUID across every service.
-  * Linux (Pi): bleak over BlueZ (pip install "bleak<0.21" on Python 3.7).
+  * Linux (Pi): bleak over BlueZ (pip install "bleak<0.21" on Python 3.7), connecting
+    by address since a connected gamepad does not advertise. Untested on the Pi so far.
 """
 import argparse, asyncio, os, signal, sys, time
 
@@ -69,11 +70,13 @@ async def run(poll_s=1.0, transport=None, game_fn=None, log=print, polls=None, b
             break
         try:
             title = game_fn()
-        except Exception as e:                 # e.g. osascript timed out: try again next poll
+        except Exception as e:                 # e.g. osascript timed out: unknown, not "no game"
             log("screen_push: game lookup failed (%s)" % e)
-            title = None
-        want = encode_title(title)
-        if want and want != sent:
+            if polls is None or n < polls:
+                await asyncio.sleep(poll_s)
+            continue
+        want = encode_title(title)                 # b"" = no game: the controller shows the plain keypad
+        if want != sent:
             if not connected:
                 connected = await transport.connect()
                 if not connected:
@@ -169,17 +172,32 @@ class CoreBluetoothTransport:
 # --- Linux (Pi): bleak -----------------------------------------------------------
 
 class BleakTransport:
-    def __init__(self, name=DEVICE_NAME, timeout_s=10.0):
-        from bleak import BleakClient, BleakScanner
-        self.BleakClient, self.BleakScanner = BleakClient, BleakScanner
-        self.name, self.timeout_s = name, timeout_s
+    """Linux/BlueZ. A bonded gamepad that BlueZ has already connected does not
+    advertise, so scanning cannot find it; connect by address instead. The
+    address comes from --address or from `bluetoothctl devices` by name."""
+    def __init__(self, name=DEVICE_NAME, address=None, timeout_s=10.0):
+        from bleak import BleakClient
+        self.BleakClient = BleakClient
+        self.name, self.address, self.timeout_s = name, address, timeout_s
         self.client = None
 
+    def _lookup_address(self):
+        import subprocess
+        try:
+            out = subprocess.run(["bluetoothctl", "devices"], capture_output=True, text=True, timeout=5).stdout
+        except Exception:
+            return None
+        for line in out.splitlines():                 # "Device CC:68:C7:8E:76:AD Intelliv-Touch"
+            parts = line.split(" ", 2)
+            if len(parts) == 3 and parts[0] == "Device" and parts[2].strip() == self.name:
+                return parts[1]
+        return None
+
     async def connect(self):
-        dev = await self.BleakScanner.find_device_by_filter(lambda d, ad: d.name == self.name, timeout=self.timeout_s)
-        if dev is None:
+        addr = self.address or self._lookup_address()
+        if not addr:
             return False
-        self.client = self.BleakClient(dev)
+        self.client = self.BleakClient(addr, timeout=self.timeout_s)
         await self.client.connect()
         return True
 
@@ -193,14 +211,15 @@ class BleakTransport:
         self.client = None
 
 
-def make_transport():
-    return CoreBluetoothTransport() if sys.platform == "darwin" else BleakTransport()
+def make_transport(address=None):
+    return CoreBluetoothTransport() if sys.platform == "darwin" else BleakTransport(address=address)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--once", action="store_true", help="push the current title and exit")
     ap.add_argument("--poll", type=float, default=1.0, help="seconds between title checks (default 1)")
+    ap.add_argument("--address", help="controller's Bluetooth address (Linux; default: look it up by name with bluetoothctl)")
     a = ap.parse_args()
     stop = asyncio.Event()
 
@@ -209,7 +228,7 @@ def main():
         for s in (signal.SIGINT, signal.SIGTERM):
             try: loop.add_signal_handler(s, stop.set)
             except NotImplementedError: pass
-        await run(poll_s=a.poll, transport=make_transport(), polls=1 if a.once else None, stop=stop)
+        await run(poll_s=a.poll, transport=make_transport(a.address), polls=1 if a.once else None, stop=stop)
     asyncio.run(go())
 
 

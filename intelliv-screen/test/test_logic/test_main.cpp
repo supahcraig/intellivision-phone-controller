@@ -1,5 +1,6 @@
 // Native Unity tests for lib/IntvLogic (no Arduino). Run: pio test -e native
 #include <unity.h>
+#include <string.h>
 #include "IntvLogic.h"
 
 void setUp() {}
@@ -34,6 +35,21 @@ void test_slide_keeps_first_key()   { intv::TouchState s{}; intv::TouchPointLite
   TEST_ASSERT_EQUAL_HEX16(0, intv::touchButtons(s, G, CARD, &p, 0)); }
 void test_second_keypad_finger_ignored() { intv::TouchState s{}; intv::TouchPointLite p[2] = {{30, 5}, {200, 5}};
   TEST_ASSERT_EQUAL_HEX16(1u << 0, intv::touchButtons(s, G, CARD, p, 2)); }
+void test_second_finger_listed_first_is_ignored() { intv::TouchState s{}; intv::TouchPointLite a{30, 5};
+  intv::touchButtons(s, G, CARD, &a, 1);                       // key 1 held
+  intv::TouchPointLite p[2] = {{200, 5}, {30, 5}};             // controller lists the new finger first
+  TEST_ASSERT_EQUAL_HEX16(1u << 0, intv::touchButtons(s, G, CARD, p, 2)); }
+void test_mailbox_take_latest_once() { intv::TitleMailbox m{};
+  char out[intv::TitleMailbox::CAP];
+  TEST_ASSERT_FALSE(intv::mailboxTake(m, out));
+  intv::mailboxPost(m, "Astrosmash"); intv::mailboxPost(m, "Utopia");
+  TEST_ASSERT_TRUE(intv::mailboxTake(m, out)); TEST_ASSERT_EQUAL_STRING("Utopia", out);
+  TEST_ASSERT_FALSE(intv::mailboxTake(m, out)); }
+void test_mailbox_empty_title_is_a_message() { intv::TitleMailbox m{}; char out[intv::TitleMailbox::CAP];
+  intv::mailboxPost(m, ""); TEST_ASSERT_TRUE(intv::mailboxTake(m, out)); TEST_ASSERT_EQUAL_STRING("", out); }
+void test_mailbox_truncates() { intv::TitleMailbox m{}; char out[intv::TitleMailbox::CAP];
+  char longs[300]; memset(longs, 'x', 299); longs[299] = 0;
+  intv::mailboxPost(m, longs); TEST_ASSERT_TRUE(intv::mailboxTake(m, out)); TEST_ASSERT_EQUAL(intv::TitleMailbox::CAP - 1, (int)strlen(out)); }
 void test_key_plus_side_button()    { intv::TouchState s{}; intv::TouchPointLite p[2] = {{30, 5}, {160, 450}};
   TEST_ASSERT_EQUAL_HEX16((1u << 0) | (1u << 13), intv::touchButtons(s, G, CARD, p, 2)); }
 void test_lift_one_of_two()         { intv::TouchState s{}; intv::TouchPointLite p[2] = {{30, 5}, {160, 450}};
@@ -105,6 +121,10 @@ int main(int, char**) {
   RUN_TEST(test_side_zones);
   RUN_TEST(test_slide_keeps_first_key);
   RUN_TEST(test_second_keypad_finger_ignored);
+  RUN_TEST(test_second_finger_listed_first_is_ignored);
+  RUN_TEST(test_mailbox_take_latest_once);
+  RUN_TEST(test_mailbox_empty_title_is_a_message);
+  RUN_TEST(test_mailbox_truncates);
   RUN_TEST(test_key_plus_side_button);
   RUN_TEST(test_lift_one_of_two);
   RUN_TEST(test_touch_in_gutter_is_nothing);

@@ -58,10 +58,11 @@ class Push(unittest.TestCase):
         asyncio.run(run(poll_s=0, transport=t, game_fn=flaky, log=lambda *_: None, polls=2))
         self.assertEqual(t.writes, [b"A"])
 
-    def test_no_game_pushes_nothing(self):
+    def test_no_game_sends_empty_title_once(self):
+        # Spec: an empty title means "no game", the controller shows the plain keypad.
         t = FakeTransport()
-        asyncio.run(run(poll_s=0, transport=t, game_fn=games(None, None), log=lambda *_: None, polls=2))
-        self.assertEqual(t.writes, [])
+        asyncio.run(run(poll_s=0, transport=t, game_fn=games(None, None, "A", None), log=lambda *_: None, polls=4))
+        self.assertEqual(t.writes, [b"", b"A", b""])
 
 
 if __name__ == "__main__":

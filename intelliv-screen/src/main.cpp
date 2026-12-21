@@ -44,7 +44,12 @@ static BleGamepadMin gamepad("Intelliv-Touch", "DIY", 100);
 static Screen screen;
 static std::vector<Overlay> overlays;
 static GameService gameService;
-static String pendingGame; static volatile bool gamePending = false;   // set in the BLE task, applied in loop()
+// Title handoff from the BLE task to loop(); the critical section covers the
+// copy in both directions, so the String the BLE stack owns is never shared.
+static intv::TitleMailbox gameMailbox{};
+static portMUX_TYPE gameMux = portMUX_INITIALIZER_UNLOCKED;
+static void postGame(const String& t) { portENTER_CRITICAL(&gameMux); intv::mailboxPost(gameMailbox, t.c_str()); portEXIT_CRITICAL(&gameMux); }
+static bool takeGame(char* out) { portENTER_CRITICAL(&gameMux); bool got = intv::mailboxTake(gameMailbox, out); portEXIT_CRITICAL(&gameMux); return got; }
 
 // Match a host-supplied title to a card and show it (fallback keypad if none).
 static void applyGame(const String& t) {
@@ -140,7 +145,7 @@ void setup() {
   screen.begin(lcd);
   if (!LittleFS.begin(false)) Serial.println("LittleFS: mount failed (run: pio run -t uploadfs)");
   loadOverlayIndex(overlays);
-  screen.show(overlays.empty() ? nullptr : &overlays[0]);   // first card until a title arrives
+  screen.show(nullptr);   // plain keypad until the stored or pushed title arrives
 
   Wire.begin(PIN_TOUCH_SDA, PIN_TOUCH_SCL, I2C_FREQ_HZ);
   touch.begin(Wire, PIN_TOUCH_RST, PIN_TOUCH_INT);
@@ -153,7 +158,7 @@ void setup() {
                 haveAds ? "ok" : "MISSING", centreX, centreY, haveMcp ? "ok" : "MISSING");
 
   gamepad.begin();
-  gameService.begin(gamepad.server(), [](const String& t) { pendingGame = t; gamePending = true; });
+  gameService.begin(gamepad.server(), postGame);   // stored title (or "" = fallback) arrives through the mailbox
   BLEDevice::setCustomGapHandler(onGapEvent);
   BLEDevice::setCustomGattsHandler(onGattsEvent);
   {
@@ -190,7 +195,7 @@ void loop() {
     }
   }
 
-  if (gamePending) { gamePending = false; if (pendingGame.length()) applyGame(pendingGame); }
+  { char t[intv::TitleMailbox::CAP]; if (takeGame(t)) applyGame(String(t)); }   // "" shows the fallback keypad
 
   bool connected = gamepad.isConnected();
   if (connected != wasConnected) {

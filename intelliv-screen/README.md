@@ -82,12 +82,16 @@ does this from `server.current_game()`:
 python3 bridge/screen_push.py            # follow OpenEmu, Ctrl-C to stop
 python3 bridge/screen_push.py --once     # push the current title and exit
 
-# Pi: sudo pip3 install "bleak<0.21"; pi/runcommand-onstart.sh starts it.
+# Pi (untested so far): sudo pip3 install "bleak<0.21"; pi/runcommand-onstart.sh
+# starts it. It connects by address (looked up by name with bluetoothctl, or
+# --address), because a gamepad BlueZ has already connected does not advertise.
 ```
 
 Titles match the same way the phone page does: lowercase, non-alphanumerics
-dropped, substring either way, longest alias wins. An unknown title shows the
-plain keypad. The title is stored in NVS and re-applied at boot; if the board
+dropped, substring either way, longest alias wins. An unknown or empty title
+shows the plain keypad, and the bridge sends an empty title when no game is
+running. At boot the plain keypad is shown until the stored title is applied
+a moment later. The title is stored in NVS and re-applied at boot; if the board
 resets while drawing a card, that title is dropped on the next boot so a bad
 asset cannot boot-loop the controller.
 
