@@ -69,6 +69,15 @@ void test_debounce_accepts_stable()      { intv::Debounce d{};
   TEST_ASSERT_TRUE(intv::debounce(d, false, 25, 20));
   TEST_ASSERT_FALSE(intv::debounce(d, false, 46, 20)); }
 
+// Title matching (same rule as the phone page's norm()).
+static const char* ALIASES[][4] = {{"Bomb Squad",0,0,0},{"TRON - Deadly Discs","Tron Deadly Discs",0,0},{"Advanced Dungeons & Dragons","AD&D Cloudy Mountain","Dungeons & Dragons",0}};
+static const char* aliasOf(int i, int j) { return j < 4 ? ALIASES[i][j] : nullptr; }
+void test_norm()                 { char b[64]; intv::normTitle("TRON - Deadly Discs (1981)", b, sizeof b); TEST_ASSERT_EQUAL_STRING("trondeadlydiscs1981", b); }
+void test_match_exact()          { TEST_ASSERT_EQUAL(0, intv::matchTitle("Bomb Squad", 3, aliasOf)); }
+void test_match_substring()      { TEST_ASSERT_EQUAL(1, intv::matchTitle("Tron Deadly Discs (1981)(Mattel)", 3, aliasOf)); }
+void test_match_longest_wins()   { TEST_ASSERT_EQUAL(2, intv::matchTitle("Advanced Dungeons & Dragons: Cloudy Mountain", 3, aliasOf)); }
+void test_match_none()           { TEST_ASSERT_EQUAL(-1, intv::matchTitle("Astrosmash", 3, aliasOf)); TEST_ASSERT_EQUAL(-1, intv::matchTitle("", 3, aliasOf)); }
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_axis_centre_is_zero);
@@ -96,5 +105,10 @@ int main(int, char**) {
   RUN_TEST(test_hold_times_out_without_report);
   RUN_TEST(test_debounce_ignores_glitch);
   RUN_TEST(test_debounce_accepts_stable);
+  RUN_TEST(test_norm);
+  RUN_TEST(test_match_exact);
+  RUN_TEST(test_match_substring);
+  RUN_TEST(test_match_longest_wins);
+  RUN_TEST(test_match_none);
   return UNITY_END();
 }

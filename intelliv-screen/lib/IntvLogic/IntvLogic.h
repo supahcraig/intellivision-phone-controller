@@ -139,4 +139,51 @@ inline bool debounce(Debounce& d, bool raw, uint32_t now, uint32_t windowMs) {
   return d.stable;
 }
 
+// Title matching, the same rule as the phone page's norm(): lowercase, every
+// non-alphanumeric dropped. A game matches when either normalised string
+// contains the other; among matches the longest normalised alias wins.
+inline void normTitle(const char* in, char* out, size_t outLen) {
+  size_t n = 0;
+  for (; *in && n + 1 < outLen; in++) {
+    char c = *in;
+    if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
+    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) out[n++] = c;
+  }
+  out[n] = 0;
+}
+
+inline bool strContains(const char* hay, const char* needle) {
+  size_t hn = 0, nn = 0;
+  while (hay[hn]) hn++;
+  while (needle[nn]) nn++;
+  if (nn > hn) return false;
+  for (size_t i = 0; i + nn <= hn; i++) {
+    size_t k = 0;
+    while (k < nn && hay[i + k] == needle[k]) k++;
+    if (k == nn) return true;
+  }
+  return false;
+}
+
+template <class F>
+inline int matchTitle(const char* title, int nGames, F aliasesOf) {
+  char t[96];
+  normTitle(title, t, sizeof t);
+  if (!t[0]) return -1;
+  int best = -1; size_t bestLen = 0;
+  for (int i = 0; i < nGames; i++) {
+    for (int j = 0;; j++) {
+      const char* a = aliasesOf(i, j);
+      if (!a) break;
+      char an[96];
+      normTitle(a, an, sizeof an);
+      if (!an[0]) continue;
+      if (!strContains(t, an) && !strContains(an, t)) continue;
+      size_t len = 0; while (an[len]) len++;
+      if (len > bestLen) { bestLen = len; best = i; }
+    }
+  }
+  return best;
+}
+
 }  // namespace intv

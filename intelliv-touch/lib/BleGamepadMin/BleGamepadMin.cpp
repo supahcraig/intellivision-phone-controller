@@ -38,6 +38,7 @@ BleGamepadMin::BleGamepadMin(const std::string& n, const std::string& m, uint8_t
 void BleGamepadMin::begin() {
   BLEDevice::init(name);
   BLEServer* server = BLEDevice::createServer();
+  srv = server;
   server->setCallbacks(this);
 
   hid = new BLEHIDDevice(server);

@@ -21,6 +21,7 @@ public:
   BleGamepadMin(const std::string& name, const std::string& manufacturer, uint8_t batteryLevel = 100);
   void begin();
   bool isConnected() const { return connected; }
+  BLEServer* server() const { return srv; }   // for extra services added after begin()
 
   // buttons: bit n = button n+1. x, y: -127..127, centre 0.
   void setState(uint16_t buttons, int8_t x, int8_t y);
@@ -32,6 +33,7 @@ public:
 private:
   std::string name, manufacturer;
   uint8_t batteryLevel;
+  BLEServer* srv = nullptr;
   BLEHIDDevice* hid = nullptr;
   BLECharacteristic* input = nullptr;
   volatile bool connected = false;

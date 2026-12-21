@@ -19,6 +19,7 @@
 #include <LittleFS.h>
 #include "overlays.h"
 #include "screen.h"
+#include "game_service.h"
 #include <esp_gap_ble_api.h>
 #include <esp_gatts_api.h>
 
@@ -42,6 +43,16 @@ static Mcp23017Min mcp;
 static BleGamepadMin gamepad("Intelliv-Touch", "DIY", 100);
 static Screen screen;
 static std::vector<Overlay> overlays;
+static GameService gameService;
+static String pendingGame; static volatile bool gamePending = false;   // set in the BLE task, applied in loop()
+
+// Match a host-supplied title to a card and show it (fallback keypad if none).
+static void applyGame(const String& t) {
+  int m = intv::matchTitle(t.c_str(), (int)overlays.size(), [](int i, int j) -> const char* {
+    return j < (int)overlays[i].titles.size() ? overlays[i].titles[j].c_str() : nullptr; });
+  Serial.printf("game: '%s' -> %s\n", t.c_str(), m >= 0 ? overlays[m].titles[0].c_str() : "fallback keypad");
+  screen.show(m >= 0 ? &overlays[m] : nullptr);
+}
 static intv::TouchState touchState{};
 static uint16_t lastTouchBits = 0;
 static bool haveMcp = false, haveAds = false;
@@ -126,7 +137,7 @@ void setup() {
   screen.begin(lcd);
   if (!LittleFS.begin(false)) Serial.println("LittleFS: mount failed (run: pio run -t uploadfs)");
   loadOverlayIndex(overlays);
-  screen.show(overlays.empty() ? nullptr : &overlays[0]);   // first card until the host picks one
+  screen.show(overlays.empty() ? nullptr : &overlays[0]);   // first card until a title arrives
 
   Wire.begin(PIN_TOUCH_SDA, PIN_TOUCH_SCL, I2C_FREQ_HZ);
   touch.begin(Wire, PIN_TOUCH_RST, PIN_TOUCH_INT);
@@ -139,6 +150,7 @@ void setup() {
                 haveAds ? "ok" : "MISSING", centreX, centreY, haveMcp ? "ok" : "MISSING");
 
   gamepad.begin();
+  gameService.begin(gamepad.server(), [](const String& t) { pendingGame = t; gamePending = true; });
   BLEDevice::setCustomGapHandler(onGapEvent);
   BLEDevice::setCustomGattsHandler(onGattsEvent);
   {
@@ -167,6 +179,8 @@ void loop() {
     if (ch == 'c') clearBonds();
     else if (ch == 'r') ESP.restart();
   }
+
+  if (gamePending) { gamePending = false; if (pendingGame.length()) applyGame(pendingGame); }
 
   bool connected = gamepad.isConnected();
   if (connected != wasConnected) {
