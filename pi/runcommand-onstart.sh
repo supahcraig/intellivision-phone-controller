@@ -6,7 +6,13 @@
 # 1. Tell the phone server which game started, so it can show that game's overlay.
 printf '%s\n' "$3" > /dev/shm/intv-phone-game
 
-# 2. Bind the Intelliv-Touch Bluetooth gamepad (intelliv-touch/ in this repo) to
+# 2. Touchscreen controller (intelliv-screen/): make sure the title bridge is
+#    running; it watches /dev/shm/intv-phone-game and pushes the title to the
+#    controller over BLE whenever it changes. Needs: sudo pip3 install "bleak<0.21"
+REPO=/home/pi/intellivision-phone-controller
+pgrep -f "bridge/screen_push.py" >/dev/null || nohup python3 "$REPO/bridge/screen_push.py" >/dev/shm/screen_push.log 2>&1 &
+
+# 3. Bind the Intelliv-Touch Bluetooth gamepad (intelliv-touch/ in this repo) to
 #    the left controller in jzIntv. jzIntv numbers joysticks JS0, JS1, ... in the
 #    same order as /dev/input/js*, and the gamepad's number depends on what else
 #    is plugged in, so the kbdhackfile is generated here at every launch.
