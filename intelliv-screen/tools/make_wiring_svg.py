@@ -1,5 +1,4 @@
 # Generates docs/wiring.svg: python3 tools/make_wiring_svg.py (run from intelliv-screen/)
-# Generates intelliv-screen/docs/wiring.svg
 W, H = 1000, 1060
 out = []
 def el(s): out.append(s)
