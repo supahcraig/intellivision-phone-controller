@@ -1,6 +1,6 @@
 # Touchscreen controller on the ES3C35P: design
 
-Date: 2026-12-20. Branch: `touchscreen`. Status: draft for approval.
+Date: 2026-12-20. Branch: `touchscreen`. Status: approved by the user 2026-12-20.
 
 ## Intent
 
@@ -202,9 +202,13 @@ reconnects when the controller comes and goes and logs each push. On the Pi
 it can be started from `runcommand-onstart.sh`; on the Mac it runs alongside
 or instead of `server.py`. Risk the builder must verify early: macOS may not
 let a user process open GATT on a peripheral the system owns as an HID
-device. If it refuses, the fallback is for the bridge to run on the Pi only
-and for the Mac to rely on the (future) picker; report back before building
-further host-side pieces.
+device. Test this on the Mac in the first day. If it refuses, the agreed
+fallback is **Wi-Fi**: the firmware joins the LAN (credentials in a
+git-ignored header) and subscribes to the WebSocket game push `server.py`
+already sends to phones, so the Mac needs no new host code. The user accepts
+the Wi-Fi path as temporary proof-of-concept plumbing; the long-term answer
+is the on-screen picker. Acceptance order: OpenEmu on the Mac first, jzIntv
+on the Pi second.
 
 ### Status
 
@@ -228,6 +232,9 @@ differs on another board revision.
 - Don't rewrite the user's own prose in the root README; add a short
   section pointing at `intelliv-screen/`.
 - Only one host bond at a time (as today).
+- The DevKit V1 stick controller is retired (its circuit is dismantled); the
+  new board replaces it. The README gets a "forget the old Intelliv-Touch"
+  step for hosts that paired with it; no coexistence support.
 
 ## Left to the builder
 
