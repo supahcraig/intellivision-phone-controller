@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1060" viewBox="0 0 1000 1060" font-family="Helvetica, Arial, sans-serif">
+<style>.t{font-size:13px;fill:#222}.s{font-size:11px;fill:#666}.h{font-size:18px;font-weight:bold;fill:#111}.pin{font-size:12px;fill:#f4f6f8}.pind{font-size:12px;fill:#222}.gp{font-size:10px;fill:#aab4bf}.gpd{font-size:10px;fill:#777}.lbl{font-size:12px;font-weight:bold;fill:#111}.mono{font-family:Menlo,Consolas,monospace}</style>
+<rect x="0" y="0" width="1000" height="1060" rx="0" fill="#ffffff" stroke="none" />
+<text x="24" y="36" class="h" text-anchor="start" >intelliv-screen wiring: ES3C35P + MCP23017 + ADS1115 + HW-504 thumbstick + 3 side buttons</text>
+<text x="24" y="55" class="s" text-anchor="start" >Everything hangs off the display board's 4-pin I2C port through a breadboard junction. One bus, three addresses: touch 0x55 (on the board), MCP23017 0x27, ADS1115 0x48.</text>
+<text x="24" y="70" class="s" text-anchor="start" >Wire colours follow the bench build: red 3V3, black GND, green SDA, yellow SCL. Filled pins are the ones in use.</text>
+<rect x="40" y="100" width="250" height="430" rx="10" fill="#1f2d3d" stroke="#0e1620" stroke-width="2"/>
+<rect x="60" y="118" width="210" height="300" rx="4" fill="#0b0f14" stroke="#4a5663" />
+<text x="165.0" y="250" class="gp" text-anchor="middle" style="font-size:12px">3.5" ST77922</text>
+<text x="165.0" y="268" class="gp" text-anchor="middle" >320x480 touch panel</text>
+<text x="165.0" y="286" class="gp" text-anchor="middle" >(touch at I2C 0x55)</text>
+<rect x="143.0" y="512" width="44" height="18" rx="3" fill="#b9c2cc" stroke="#6b7682" />
+<text x="165.0" y="548" class="s" text-anchor="middle" >USB-C (native USB, /dev/cu.usbmodem*)</text>
+<text x="165.0" y="564" class="lbl" text-anchor="middle" >LCDWIKI ES3C35P: ESP32-S3 N16R8</text>
+<text x="274" y="435" class="gp" text-anchor="end" >I2C port (pin order: see silkscreen)</text>
+<rect x="269" y="443" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="276" cy="450" r="3" fill="#2b2b2b"/>
+<text x="264" y="454" class="pin" text-anchor="end" >GND</text>
+<rect x="269" y="468" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="276" cy="475" r="3" fill="#2b2b2b"/>
+<text x="264" y="479" class="pin" text-anchor="end" >3V3</text>
+<text x="235.5" y="479" class="gp" text-anchor="end" >3.3 V out</text>
+<rect x="269" y="493" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="276" cy="500" r="3" fill="#2b2b2b"/>
+<text x="264" y="504" class="pin" text-anchor="end" >SDA</text>
+<text x="235.5" y="504" class="gp" text-anchor="end" >GPIO38</text>
+<rect x="269" y="518" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="276" cy="525" r="3" fill="#2b2b2b"/>
+<text x="264" y="529" class="pin" text-anchor="end" >SCL</text>
+<text x="235.5" y="529" class="gp" text-anchor="end" >GPIO39</text>
+<rect x="360" y="120" width="150" height="420" rx="8" fill="#f3efe6" stroke="#cbbf9f" />
+<text x="435" y="140" class="lbl" text-anchor="middle" >breadboard</text>
+<text x="435" y="155" class="s" text-anchor="middle" >junction</text>
+<polyline points="390,175 390,520" fill="none" stroke="#222" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+<text x="390" y="168" class="gpd" text-anchor="middle" >GND</text>
+<polyline points="415,175 415,520" fill="none" stroke="#d33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+<text x="415" y="168" class="gpd" text-anchor="middle" >3V3</text>
+<polyline points="455,175 455,520" fill="none" stroke="#2a9d3a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+<text x="455" y="168" class="gpd" text-anchor="middle" >SDA</text>
+<polyline points="480,175 480,520" fill="none" stroke="#e0b400" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+<text x="480" y="168" class="gpd" text-anchor="middle" >SCL</text>
+<polyline points="390,520 390,975 960,975" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<text x="700" y="990" class="gpd" text-anchor="start" >ground bus (same GND as the rail)</text>
+<text x="435" y="535" class="gpd" text-anchor="middle" >rails: power/GND buses, rows: SDA, SCL</text>
+<polyline points="292,450 390,450" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="292,475 415,475" fill="none" stroke="#d33" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="292,500 455,500" fill="none" stroke="#2a9d3a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="292,525 480,525" fill="none" stroke="#e0b400" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="640" y="100" width="320" height="170" rx="8" fill="#243b53" stroke="#102033" stroke-width="2"/>
+<text x="800.0" y="122" class="lbl" text-anchor="middle" style="fill:#f4f6f8">Waveshare MCP23017 I/O expander (0x27)</text>
+<text x="800.0" y="138" class="gp" text-anchor="middle" >6-wire ribbon on the left, GPIO header along the bottom</text>
+<rect x="647" y="153" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="654" cy="160" r="3" fill="#2b2b2b"/>
+<text x="666" y="164" class="pin" text-anchor="start" >VCC</text>
+<rect x="647" y="171" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="654" cy="178" r="3" fill="#2b2b2b"/>
+<text x="666" y="182" class="pin" text-anchor="start" >GND</text>
+<rect x="647" y="189" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="654" cy="196" r="3" fill="#2b2b2b"/>
+<text x="666" y="200" class="pin" text-anchor="start" >SDA</text>
+<rect x="647" y="207" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/>
+<circle cx="654" cy="214" r="3" fill="#2b2b2b"/>
+<text x="666" y="218" class="pin" text-anchor="start" >SCL</text>
+<rect x="647" y="225" width="14" height="14" fill="#dfe3e8" stroke="#6b5a1e"/>
+<circle cx="654" cy="232" r="3" fill="#2b2b2b"/>
+<text x="666" y="236" class="pin" text-anchor="start" >INTA</text>
+<text x="702.0" y="236" class="gp" text-anchor="start" >not connected</text>
+<rect x="647" y="243" width="14" height="14" fill="#dfe3e8" stroke="#6b5a1e"/>
+<circle cx="654" cy="250" r="3" fill="#2b2b2b"/>
+<text x="666" y="254" class="pin" text-anchor="start" >INTB</text>
+<text x="702.0" y="254" class="gp" text-anchor="start" >not connected</text>
+<rect x="783" y="249" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="790" cy="256" r="3" fill="#2b2b2b"/>
+<text x="790" y="244" class="pin" text-anchor="middle" >PA0</text>
+<rect x="821" y="249" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="828" cy="256" r="3" fill="#2b2b2b"/>
+<text x="828" y="244" class="pin" text-anchor="middle" >PA1</text>
+<rect x="859" y="249" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="866" cy="256" r="3" fill="#2b2b2b"/>
+<text x="866" y="244" class="pin" text-anchor="middle" >PA2</text>
+<rect x="897" y="249" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="904" cy="256" r="3" fill="#2b2b2b"/>
+<text x="904" y="244" class="pin" text-anchor="middle" >PA3</text>
+<rect x="935" y="249" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="942" cy="256" r="3" fill="#2b2b2b"/>
+<text x="942" y="244" class="pin" text-anchor="middle" >GND</text>
+<text x="790" y="166" class="gp" text-anchor="start" >pull-ups on PA0..PA3 are internal;</text>
+<text x="790" y="180" class="gp" text-anchor="start" >each switch just pulls its pin to GND.</text>
+<text x="790" y="194" class="gp" text-anchor="start" >PA0 or PA1 = top, PA2 = bottom-left,</text>
+<text x="790" y="208" class="gp" text-anchor="start" >PA3 = bottom-right (report bits 12..14)</text>
+<polyline points="642,160 415,160" fill="none" stroke="#d33" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="642,178 390,178" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="642,196 455,196" fill="none" stroke="#2a9d3a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="642,214 480,214" fill="none" stroke="#e0b400" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="640" y="320" width="320" height="120" rx="8" fill="#2d3e50" stroke="#102033" stroke-width="2"/>
+<text x="800.0" y="342" class="lbl" text-anchor="middle" style="fill:#f4f6f8">ADS1115 16-bit ADC (0x48: ADDR to GND)</text>
+<rect x="661" y="417" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="668" cy="424" r="3" fill="#2b2b2b"/>
+<text x="668" y="412" class="pin" text-anchor="middle" style="font-size:10px">VDD</text>
+<rect x="691" y="417" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="698" cy="424" r="3" fill="#2b2b2b"/>
+<text x="698" y="412" class="pin" text-anchor="middle" style="font-size:10px">GND</text>
+<rect x="721" y="417" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="728" cy="424" r="3" fill="#2b2b2b"/>
+<text x="728" y="412" class="pin" text-anchor="middle" style="font-size:10px">SCL</text>
+<rect x="751" y="417" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="758" cy="424" r="3" fill="#2b2b2b"/>
+<text x="758" y="412" class="pin" text-anchor="middle" style="font-size:10px">SDA</text>
+<rect x="781" y="417" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="788" cy="424" r="3" fill="#2b2b2b"/>
+<text x="788" y="412" class="pin" text-anchor="middle" style="font-size:10px">ADDR</text>
+<rect x="811" y="417" width="14" height="14" fill="#dfe3e8" stroke="#6b5a1e"/><circle cx="818" cy="424" r="3" fill="#2b2b2b"/>
+<text x="818" y="412" class="pin" text-anchor="middle" style="font-size:10px">ALRT</text>
+<rect x="841" y="417" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="848" cy="424" r="3" fill="#2b2b2b"/>
+<text x="848" y="412" class="pin" text-anchor="middle" style="font-size:10px">A0</text>
+<rect x="871" y="417" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="878" cy="424" r="3" fill="#2b2b2b"/>
+<text x="878" y="412" class="pin" text-anchor="middle" style="font-size:10px">A1</text>
+<rect x="901" y="417" width="14" height="14" fill="#dfe3e8" stroke="#6b5a1e"/><circle cx="908" cy="424" r="3" fill="#2b2b2b"/>
+<text x="908" y="412" class="pin" text-anchor="middle" style="font-size:10px">A2</text>
+<rect x="931" y="417" width="14" height="14" fill="#dfe3e8" stroke="#6b5a1e"/><circle cx="938" cy="424" r="3" fill="#2b2b2b"/>
+<text x="938" y="412" class="pin" text-anchor="middle" style="font-size:10px">A3</text>
+<text x="800.0" y="370" class="gp" text-anchor="middle" >A0 = VRx, A1 = VRy (0..3.3 V); ALRT, A2, A3 unused</text>
+<text x="800.0" y="384" class="gp" text-anchor="middle" >860 SPS single-shot, +/-4.096 V range in firmware</text>
+<polyline points="668,431 668,450 415,450" fill="none" stroke="#d33" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="698,431 698,458 390,458" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="728,431 728,466 480,466" fill="none" stroke="#e0b400" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="758,431 758,474 455,474" fill="none" stroke="#2a9d3a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="788,431 788,458" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<text x="794" y="470" class="gpd" text-anchor="start" >ADDR to GND</text>
+<rect x="60" y="620" width="200" height="150" rx="8" fill="#3b3b3b" stroke="#111" stroke-width="2"/>
+<circle cx="160.0" cy="680" r="34" fill="#555" stroke="#222"/><circle cx="160.0" cy="680" r="18" fill="#777" stroke="#222"/>
+<text x="160.0" y="732" class="lbl" text-anchor="middle" style="fill:#f4f6f8">HW-504 / KY-023 thumbstick</text>
+<rect x="83" y="747" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="90" cy="754" r="3" fill="#2b2b2b"/>
+<text x="90" y="742" class="pin" text-anchor="middle" style="font-size:10px">GND</text>
+<rect x="118" y="747" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="125" cy="754" r="3" fill="#2b2b2b"/>
+<text x="125" y="742" class="pin" text-anchor="middle" style="font-size:10px">+5V</text>
+<rect x="153" y="747" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="160" cy="754" r="3" fill="#2b2b2b"/>
+<text x="160" y="742" class="pin" text-anchor="middle" style="font-size:10px">VRx</text>
+<rect x="188" y="747" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="195" cy="754" r="3" fill="#2b2b2b"/>
+<text x="195" y="742" class="pin" text-anchor="middle" style="font-size:10px">VRy</text>
+<rect x="223" y="747" width="14" height="14" fill="#c8a94a" stroke="#6b5a1e"/><circle cx="230" cy="754" r="3" fill="#2b2b2b"/>
+<text x="230" y="742" class="pin" text-anchor="middle" style="font-size:10px">SW</text>
+<text x="160.0" y="636" class="gp" text-anchor="middle" >"+5V" pin gets 3.3 V: pots sweep 0..3.3 V</text>
+<polyline points="90,761 90,975" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="125,761 125,812 415,812 415,520" fill="none" stroke="#d33" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="160,761 160,830 848,830 848,431" fill="none" stroke="#2b6fd6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="195,761 195,840 878,840 878,431" fill="none" stroke="#f07c1a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="230,761 230,852 992,852 992,288 790,288 790,263" fill="none" stroke="#8e44ad" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<text x="300" y="866" class="gpd" text-anchor="start" >SW to MCP PA0 (push-in = top side button)</text>
+<rect x="680" y="866" width="280" height="96" rx="8" fill="#f7f7f7" stroke="#bbb" />
+<rect x="698" y="894" width="44" height="28" rx="4" fill="#ddd" stroke="#888"/><circle cx="720" cy="908" r="9" fill="#c0392b" stroke="#7b241c"/>
+<text x="720" y="940" class="pind" text-anchor="middle" >top</text>
+<polyline points="708,894 708,870 976,870 976,296 828,296 828,263" fill="none" stroke="#7a7a7a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="732,922 732,975" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="788" y="894" width="44" height="28" rx="4" fill="#ddd" stroke="#888"/><circle cx="810" cy="908" r="9" fill="#c0392b" stroke="#7b241c"/>
+<text x="810" y="940" class="pind" text-anchor="middle" >bottom-left</text>
+<polyline points="798,894 798,866 981,866 981,302 866,302 866,263" fill="none" stroke="#7a7a7a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="822,922 822,975" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="878" y="894" width="44" height="28" rx="4" fill="#ddd" stroke="#888"/><circle cx="900" cy="908" r="9" fill="#c0392b" stroke="#7b241c"/>
+<text x="900" y="940" class="pind" text-anchor="middle" >bottom-right</text>
+<polyline points="888,894 888,862 986,862 986,308 904,308 904,263" fill="none" stroke="#7a7a7a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="912,922 912,975" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<text x="820" y="956" class="lbl" text-anchor="middle" style="font-size:11px">3 momentary buttons: one leg to PA1..PA3, the other to GND</text>
+<polyline points="40,1012 70,1012" fill="none" stroke="#d33" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<text x="78" y="1016" class="t" text-anchor="start" >3V3</text>
+<polyline points="150,1012 180,1012" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<text x="188" y="1016" class="t" text-anchor="start" >GND</text>
+<polyline points="260,1012 290,1012" fill="none" stroke="#2a9d3a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<text x="298" y="1016" class="t" text-anchor="start" >SDA</text>
+<polyline points="370,1012 400,1012" fill="none" stroke="#e0b400" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<text x="408" y="1016" class="t" text-anchor="start" >SCL</text>
+<polyline points="480,1012 510,1012" fill="none" stroke="#2b6fd6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<text x="518" y="1016" class="t" text-anchor="start" >VRx</text>
+<polyline points="590,1012 620,1012" fill="none" stroke="#f07c1a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<text x="628" y="1016" class="t" text-anchor="start" >VRy</text>
+<polyline points="700,1012 730,1012" fill="none" stroke="#8e44ad" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<text x="738" y="1016" class="t" text-anchor="start" >stick SW</text>
+<polyline points="810,1012 840,1012" fill="none" stroke="#7a7a7a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<text x="848" y="1016" class="t" text-anchor="start" >buttons</text>
+<text x="40" y="1040" class="s" text-anchor="start" >Lesson from the bench: the stick's VRx must never share a row with SCL; a pot on the clock line silently corrupts every I2C read.</text>
+</svg>

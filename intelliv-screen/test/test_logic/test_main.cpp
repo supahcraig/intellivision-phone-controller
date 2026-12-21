@@ -78,6 +78,14 @@ void test_match_substring()      { TEST_ASSERT_EQUAL(1, intv::matchTitle("Tron D
 void test_match_longest_wins()   { TEST_ASSERT_EQUAL(2, intv::matchTitle("Advanced Dungeons & Dragons: Cloudy Mountain", 3, aliasOf)); }
 void test_match_none()           { TEST_ASSERT_EQUAL(-1, intv::matchTitle("Astrosmash", 3, aliasOf)); TEST_ASSERT_EQUAL(-1, intv::matchTitle("", 3, aliasOf)); }
 
+// MCP23017 port A: PA0 stick push-in, PA1..PA3 the three side buttons, all
+// active low with pull-ups. Bits 12..14 of the report, same as the touch strip.
+void test_port_a_idle_is_nothing()   { TEST_ASSERT_EQUAL_HEX16(0, intv::sideButtonsFromPortA(0xFF)); }
+void test_port_a_stick_push_is_top() { TEST_ASSERT_EQUAL_HEX16(1u << 12, intv::sideButtonsFromPortA(0xFE)); }
+void test_port_a_three_buttons()     { TEST_ASSERT_EQUAL_HEX16(1u << 12, intv::sideButtonsFromPortA(0xFD));
+  TEST_ASSERT_EQUAL_HEX16(1u << 13, intv::sideButtonsFromPortA(0xFB)); TEST_ASSERT_EQUAL_HEX16(1u << 14, intv::sideButtonsFromPortA(0xF7));
+  TEST_ASSERT_EQUAL_HEX16((1u << 13) | (1u << 14), intv::sideButtonsFromPortA(0xF3)); }
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_axis_centre_is_zero);
@@ -110,5 +118,8 @@ int main(int, char**) {
   RUN_TEST(test_match_substring);
   RUN_TEST(test_match_longest_wins);
   RUN_TEST(test_match_none);
+  RUN_TEST(test_port_a_idle_is_nothing);
+  RUN_TEST(test_port_a_stick_push_is_top);
+  RUN_TEST(test_port_a_three_buttons);
   return UNITY_END();
 }

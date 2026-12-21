@@ -119,7 +119,8 @@ static int readAvg(uint8_t ch) {
   return (int)(sum / 8);
 }
 
-static bool stickPressed() { return haveMcp && !(mcp.readA() & 0x01); }
+static uint8_t readPortA() { return haveMcp ? mcp.readA() : 0xFF; }
+static bool stickPressed() { return !(readPortA() & 0x01); }
 
 // The MCP23017 forgets its pull-ups if it browns out; a floating PA0 then
 // reads as a flapping stick button. Re-assert the register when it drifts.
@@ -209,7 +210,11 @@ void loop() {
   static intv::Debounce swDebounce{};
   uint32_t now = millis();
   checkMcpConfig(now);
-  bool pressed = intv::debounce(swDebounce, stickPressed(), now, SW_DEBOUNCE_MS);
+  uint8_t portA = readPortA();
+  bool pressed = intv::debounce(swDebounce, !(portA & 0x01), now, SW_DEBOUNCE_MS);
+  static intv::Debounce btnDebounce[3]{};
+  uint8_t stableA = pressed ? 0xFE : 0xFF;   // PA0 from the debounced stick switch, PA1..3 debounced below
+  for (int i = 0; i < 3; i++) if (intv::debounce(btnDebounce[i], !(portA & (2u << i)), now, SW_DEBOUNCE_MS)) stableA &= ~(2u << i);
 
   // Touch keypad and side buttons. Positions persist across polls with no
   // new report; holdTouches decides whether the fingers are still there.
@@ -221,8 +226,9 @@ void loop() {
   for (uint8_t i = 0; i < n; i++) lite[i] = {pts[i].x, pts[i].y};
   uint16_t touchBits = intv::touchButtons(touchState, screen.grid(), screen.cardRect(), lite, n);
 
-  uint16_t buttons = touchBits;
-  if (pressed) buttons |= BTN_SIDE_TOP;   // stick push-in doubles as the top side button
+  // Side buttons: touch strip OR the physical buttons on the MCP23017 (PA1..PA3;
+  // the stick push-in on PA0 doubles as the top one).
+  uint16_t buttons = touchBits | intv::sideButtonsFromPortA(stableA);
 
   gamepad.setState(buttons, ax, ay);
   uint8_t cur[4] = {(uint8_t)(buttons & 0xFF), (uint8_t)(buttons >> 8), (uint8_t)ax, (uint8_t)ay};

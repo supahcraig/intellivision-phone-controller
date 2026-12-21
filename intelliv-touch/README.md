@@ -1,5 +1,11 @@
 # intelliv-touch: ESP32 thumbstick as a Bluetooth disc
 
+> **Retired.** This DevKit build has been superseded by
+> [intelliv-screen](../intelliv-screen/), an ESP32-S3 touchscreen controller
+> that keeps the same HID report layout (so OpenEmu bindings carry over) and
+> shares `lib/BleGamepadMin` from this directory. The notes below describe the
+> original board and remain valid for it.
+
 A hardware companion to the phone controller: an HW-504 analog thumbstick on
 an ESP32 that pairs with the Mac as a Bluetooth **gamepad** (this branch;
 `main` still presents a keyboard). OpenEmu sees X/Y axes and 16 buttons and

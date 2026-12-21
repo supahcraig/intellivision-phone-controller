@@ -186,4 +186,15 @@ inline int matchTitle(const char* title, int nGames, F aliasesOf) {
   return best;
 }
 
+// MCP23017 port A, active low with pull-ups: PA0 = stick push-in (doubles as
+// the top side button), PA1 = top, PA2 = bottom-left, PA3 = bottom-right.
+// Returns report bits 12..14, the same bits the touch side strip produces.
+inline uint16_t sideButtonsFromPortA(uint8_t portA) {
+  uint16_t bits = 0;
+  if (!(portA & 0x01) || !(portA & 0x02)) bits |= 1u << 12;
+  if (!(portA & 0x04)) bits |= 1u << 13;
+  if (!(portA & 0x08)) bits |= 1u << 14;
+  return bits;
+}
+
 }  // namespace intv

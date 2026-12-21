@@ -140,6 +140,14 @@ Overlay images aren't included in this repo. The cards in `overlays.json` link t
 [Intellivision Funhouse](https://www.intvfunhouse.com/) and are downloaded on first run. To refresh one,
 delete its file from `overlays/`.
 
+## Touchscreen controller (intelliv-screen)
+
+The newest piece: an ESP32-S3 with a 3.5" touch panel that shows the game's
+keypad overlay and pairs as a Bluetooth gamepad, with a real thumbstick wired
+in over I2C. `bridge/screen_push.py` tells it which game is running. See
+[intelliv-screen/README.md](intelliv-screen/README.md) and its
+[wiring diagram](intelliv-screen/docs/wiring.svg).
+
 ## Two players
 
 OpenEmu keyboard bindings decide which player a key belongs to, so player 2 needs its **own** set of keys,
