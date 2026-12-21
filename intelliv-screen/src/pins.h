@@ -25,6 +25,9 @@
 #define I2C_ADDR_ADS   0x48   // ADS1115, ADDR to GND
 #define I2C_FREQ_HZ    400000
 
+// Thumbstick mounting (see intv::StickRotation). Bench: module rotated 90 deg.
+#define STICK_ROTATION intv::STICK_ROT_90
+
 // Screen layout (portrait 320x480): card area on top, side-button strip below.
 #define SCREEN_W      320
 #define SCREEN_H      480
