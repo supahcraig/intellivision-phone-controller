@@ -1,6 +1,6 @@
 # Touchscreen controller on the ES3C35P: design
 
-Date: 2026-12-20. Branch: `touchscreen`. Status: approved by the user 2026-12-20.
+Date: 2026-12-20. Branch: `touchscreen`. Status: ready for approval.
 
 ## Intent
 
