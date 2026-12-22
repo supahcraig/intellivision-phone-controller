@@ -29,13 +29,22 @@ inline int8_t axisValue(int raw, int centre, int railHigh, bool deadZone) {
 }
 
 // How the thumbstick module is mounted relative to the screen.
-// STICK_ROT_0: raw +X is screen-right, raw +Y is screen-down.
-// STICK_ROT_90: raw +X is screen-up, raw +Y is screen-right (the bench layout).
-enum StickRotation { STICK_ROT_0 = 0, STICK_ROT_90 = 1 };
+// STICK_ROT_0:   raw +X is screen-right, raw +Y is screen-down.
+// STICK_ROT_90:  raw +X is screen-up,    raw +Y is screen-right.
+// STICK_ROT_180: raw +X is screen-left,  raw +Y is screen-up.
+// STICK_ROT_270: raw +X is screen-down,  raw +Y is screen-left.
+// Each step is the module turned a further 90 deg clockwise as seen from the front.
+enum StickRotation { STICK_ROT_0 = 0, STICK_ROT_90 = 1, STICK_ROT_180 = 2, STICK_ROT_270 = 3 };
+
+inline int8_t negAxis(int8_t v) { return (int8_t)(v == -128 ? 127 : -v); }
 
 inline void mapStick(int8_t rawX, int8_t rawY, StickRotation rot, int8_t& hidX, int8_t& hidY) {
-  if (rot == STICK_ROT_90) { hidX = rawY; hidY = (int8_t)(rawX == -128 ? 127 : -rawX); }
-  else { hidX = rawX; hidY = rawY; }
+  switch (rot) {
+    case STICK_ROT_90:  hidX = rawY;          hidY = negAxis(rawX); break;
+    case STICK_ROT_180: hidX = negAxis(rawX); hidY = negAxis(rawY); break;
+    case STICK_ROT_270: hidX = negAxis(rawY); hidY = rawX;          break;
+    default:            hidX = rawX;          hidY = rawY;          break;
+  }
 }
 
 // ---------------------------------------------------------------------------

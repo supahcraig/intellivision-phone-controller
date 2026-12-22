@@ -18,6 +18,11 @@ void test_deadzone_edge()            { TEST_ASSERT_TRUE(intv::inDeadZone(900, 0,
 // raw +Y to the right. HID wants +X right and +Y down.
 void test_stick_rotation_up_is_minus_y() { int8_t hx, hy; intv::mapStick(127, 0, intv::STICK_ROT_90, hx, hy); TEST_ASSERT_EQUAL_INT8(0, hx); TEST_ASSERT_EQUAL_INT8(-127, hy); }
 void test_stick_rotation_right_is_plus_x() { int8_t hx, hy; intv::mapStick(0, 127, intv::STICK_ROT_90, hx, hy); TEST_ASSERT_EQUAL_INT8(127, hx); TEST_ASSERT_EQUAL_INT8(0, hy); }
+// 180: both axes flipped relative to ROT_0. 270: the bench layout turned around.
+void test_stick_rotation_180_flips_both()  { int8_t hx, hy; intv::mapStick(50, -60, intv::STICK_ROT_180, hx, hy); TEST_ASSERT_EQUAL_INT8(-50, hx); TEST_ASSERT_EQUAL_INT8(60, hy); }
+void test_stick_rotation_180_clamps_min()  { int8_t hx, hy; intv::mapStick(-128, -128, intv::STICK_ROT_180, hx, hy); TEST_ASSERT_EQUAL_INT8(127, hx); TEST_ASSERT_EQUAL_INT8(127, hy); }
+void test_stick_rotation_270_up_is_plus_y(){ int8_t hx, hy; intv::mapStick(127, 0, intv::STICK_ROT_270, hx, hy); TEST_ASSERT_EQUAL_INT8(0, hx); TEST_ASSERT_EQUAL_INT8(127, hy); }
+void test_stick_rotation_270_right_is_minus_x(){ int8_t hx, hy; intv::mapStick(0, 127, intv::STICK_ROT_270, hx, hy); TEST_ASSERT_EQUAL_INT8(-127, hx); TEST_ASSERT_EQUAL_INT8(0, hy); }
 void test_stick_rotation_none()          { int8_t hx, hy; intv::mapStick(50, -60, intv::STICK_ROT_0, hx, hy); TEST_ASSERT_EQUAL_INT8(50, hx); TEST_ASSERT_EQUAL_INT8(-60, hy); }
 
 // --- keypad hit grid and touch latching (Task 6) ---
@@ -112,6 +117,10 @@ int main(int, char**) {
   RUN_TEST(test_deadzone_edge);
   RUN_TEST(test_stick_rotation_up_is_minus_y);
   RUN_TEST(test_stick_rotation_right_is_plus_x);
+  RUN_TEST(test_stick_rotation_180_flips_both);
+  RUN_TEST(test_stick_rotation_180_clamps_min);
+  RUN_TEST(test_stick_rotation_270_up_is_plus_y);
+  RUN_TEST(test_stick_rotation_270_right_is_minus_x);
   RUN_TEST(test_stick_rotation_none);
   RUN_TEST(test_hit_key1_topleft);
   RUN_TEST(test_hit_key5_centre);

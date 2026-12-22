@@ -83,8 +83,10 @@ side strip, so the touch strip keeps working until the buttons are in.
 | VRy | ADS1115 A1 |
 | SW | MCP23017 PA0 |
 
-The stick on the bench is mounted turned 90 degrees; `STICK_ROTATION` in
-`src/pins.h` maps raw axes to screen directions. Centre is calibrated at boot,
+`STICK_ROTATION` in `src/pins.h` (0, 90, 180 or 270) says how the module is
+mounted relative to the screen and maps raw axes to screen directions. If the
+stick reads reversed or sideways after re-mounting it, change that one constant
+and reflash. Centre is calibrated at boot,
 so do not hold the stick while powering up (holding it, or a finger on the
 screen, at boot clears the Bluetooth pairings on purpose).
 
